@@ -12,7 +12,7 @@
 </head>
 <body>
 {% include 'components/header.html' %}
-<main class="site-main{% if layout == 'document' %} document-layout{% endif %}">
+<main class="site-main {{ layout }}">
   {% block page %}{% endblock %}
 </main>
 {% include 'components/mobile-nav.html' %}

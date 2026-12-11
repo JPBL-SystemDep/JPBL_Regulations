@@ -70,6 +70,19 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertNotIn("カテゴリを開く", all_page)
         self.assertIn('href="/JPBL_Regulations/categories/players.html"', all_page)
 
+    def test_aggregate_headings_tables_and_compact_controls(self):
+        all_page = (self.site / "all.html").read_text(encoding="utf-8")
+        category_page = (self.site / "categories" / "players.html").read_text(encoding="utf-8")
+        self.assertIn('<h2><a href="/JPBL_Regulations/categories/players.html">', all_page)
+        self.assertIn('<h3 class="regulation-title">', all_page)
+        self.assertIn('<h4 id="reg-', all_page)
+        self.assertIn('<h2 class="regulation-title">', category_page)
+        self.assertIn('<h3 id="reg-', category_page)
+        self.assertIn('class="table-scroll"', all_page)
+        self.assertIn('data-view-switch', all_page)
+        self.assertNotIn('<p class="eyebrow">', all_page)
+        self.assertNotIn('>リンクをコピー<', all_page)
+
 
 if __name__ == "__main__":
     unittest.main()

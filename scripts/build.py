@@ -76,7 +76,9 @@ def markdown_with_toc(text: str, source_path: str, base_url: str) -> tuple[str, 
             target += separator + query
         return f'{match.group("attribute")}="{html.escape(target, quote=True)}{match.group("fragment") or ""}"'
 
-    return MD_LINK.sub(replace, rendered), flatten_toc(renderer.toc_tokens)
+    rendered = MD_LINK.sub(replace, rendered)
+    rendered = re.sub(r"(<table\b[^>]*>.*?</table>)", r'<div class="table-scroll" tabindex="0" role="region" aria-label="表（横スクロール可能）">\1</div>', rendered, flags=re.DOTALL)
+    return rendered, flatten_toc(renderer.toc_tokens)
 
 
 def markdown_html(text: str, source_path: str, base_url: str) -> str:
@@ -87,7 +89,7 @@ def add_copy_links(rendered: str, path: str, base_url: str) -> str:
     pattern = re.compile(r'(<h([2-6]) id="([^"]+)">)(.*?)(</h\2>)', re.DOTALL)
     def add(match: re.Match) -> str:
         url = html.escape(source_url(path, match.group(3), base_url), quote=True)
-        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}">リンクをコピー</button>{match.group(5)}'
+        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}" aria-label="この見出しへのリンクをコピー" title="この見出しへのリンクをコピー">🔗<span class="sr-only">この見出しへのリンクをコピー</span></button>{match.group(5)}'
     return pattern.sub(add, rendered)
 
 
@@ -95,7 +97,15 @@ def source_url(path: str, anchor: str | None, base_url: str) -> str:
     suffix = f"#{anchor}" if anchor else ""
     return f"{base_url}/content/{path}.html{suffix}"
 
-def aggregate_entry(regulation, base_url: str) -> dict:
+def promote_aggregate_headings(rendered: str, offset: int) -> str:
+    """集約ページの文脈に合わせ、本文見出しを安全な範囲で一段ずつ下げる。"""
+    def replace(match: re.Match) -> str:
+        level = min(6, int(match.group(2)) + offset)
+        return f"<{match.group(1)}h{level}{match.group(3)}>"
+    return re.sub(r"<(/?)h([1-6])(\b[^>]*)>", replace, rendered)
+
+
+def aggregate_entry(regulation, base_url: str, heading_offset: int) -> dict:
     prefix = "reg-" + regulation.path.encode("utf-8").hex()
 
     rendered = add_copy_links(markdown_html(
@@ -110,6 +120,7 @@ def aggregate_entry(regulation, base_url: str) -> dict:
         lambda m: f'{m.group(1)}id="{prefix}-{m.group(2)}"',
         rendered,
     )
+    rendered = promote_aggregate_headings(rendered, heading_offset)
 
     # ページ内リンクも対応するアンカーへ変更
     rendered = re.sub(
@@ -125,6 +136,7 @@ def aggregate_entry(regulation, base_url: str) -> dict:
         "subcategory": regulation.meta.get("subcategory", ""),
         "source_url": source_url(regulation.path, None, base_url),
         "content": rendered,
+        "has_table": "<table" in rendered,
     }
 
 def write_page(template, destination: Path, **context) -> None:
@@ -174,7 +186,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 regulation_template, staging / "content" / f"{regulation.path}.html",
                 title=regulation.meta.get("title", regulation.path),
                 description=regulation.meta.get("description", ""),
-                content=content, toc=toc, navigation=navigation, current_path=regulation.path,
+                content=content, toc=toc, navigation=navigation, current_path=regulation.path, current_category=regulation.meta.get("category"),
                 layout="document", page_kind="regulation",
                 source_path=regulation.path,
                 categories=categories,
@@ -206,7 +218,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 guide_template, staging / "guides" / f"{guide_id}.html",
                 title=guide.get("title", guide_id), description=guide.get("description", ""),
                 guide_id=guide_id, entries=entries, base_url=base_url, navigation=navigation,
-                current_path="", layout="document", page_kind="guide",
+                current_path="", current_category="", layout="document", page_kind="guide",
             )
 
         all_groups = []
@@ -233,7 +245,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             )
 
             entries = [
-                aggregate_entry(member, base_url)
+                aggregate_entry(member, base_url, 1)
                 for member in members
             ]
 
@@ -244,7 +256,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 title=category_name, description=f"{category_name}の規程",
                 members=members,
                 entries=entries,
-                base_url=base_url, navigation=navigation, current_path="", layout="document", page_kind="category",
+                base_url=base_url, navigation=navigation, current_path="", current_category=category_id, layout="aggregate-layout", page_kind="category",
                 toc=[{"id": entry["id"], "name": entry["title"], "level": 2} for entry in entries],
             )
 
@@ -258,7 +270,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 "id": category_id,
                 "title": category_name,
                 "entries": [
-                    aggregate_entry(member, base_url)
+                    aggregate_entry(member, base_url, 2)
                     for member in primary_members
                 ],
             })
@@ -269,7 +281,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             staging / "all.html",
             title="全規程一覧",
             groups=all_groups,
-            base_url=base_url, navigation=navigation, current_path="", layout="document", page_kind="all",
+            base_url=base_url, navigation=navigation, current_path="", current_category="", layout="aggregate-layout", page_kind="all",
             toc=[{"id": f"category-{group['id']}", "name": group["title"], "level": 2} for group in all_groups],
         )
 

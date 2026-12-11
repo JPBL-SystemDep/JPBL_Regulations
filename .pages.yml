@@ -76,14 +76,3 @@ content:
         label: 参照する規程の一覧
         type: string
         list: true
-*** Add File: D:\@jpblSys\JPBL Regulations\JPBL_Regulations\requirements.txt
-PyYAML>=6.0,<7.0
-Markdown>=3.6,<4.0
-Jinja2>=3.1,<4.0
-*** Add File: D:\@jpblSys\JPBL Regulations\JPBL_Regulations\data\categories.yml
-general: 総則
-players: 選手作成・査定
-roster: 球団管理・編成
-transfer: 移籍・選手市場
-draft: ドラフト
-pennant: ペナントレース

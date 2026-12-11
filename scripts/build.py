@@ -136,11 +136,25 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             shutil.copytree(assets, staging / "assets")
 
         # 最小構成でも入口を用意する。
-        overview = regulations.get("Overview")
-        if overview:
-            (staging / "index.html").write_text(
-                (staging / "content" / "Overview.html").read_text(encoding="utf-8"), encoding="utf-8"
+        homepage = regulations.get("index")
+        if homepage:
+            write_page(
+                regulation_template,
+                staging / "index.html",
+                title=homepage.meta.get("title", "JPBL Regulations"),
+                description=homepage.meta.get("description", ""),
+                content=markdown.markdown(
+                    homepage.body,
+                    extensions=["extra", "attr_list", "sane_lists"]
+                ),
+                source_path="index",
+                categories=categories,
+                category=None,
+                also_show_in=[],
+                base_url=base_url,
             )
+        else:
+            raise ValidationError("content/index.md が存在しません")
         if output.exists():
             shutil.rmtree(output)
         # pathlib.replace は Windows のディレクトリで失敗する場合があるため、

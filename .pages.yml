@@ -24,7 +24,66 @@ content:
         label: 表示順
         type: number
 
+      - name: category
+        label: 主カテゴリ
+        type: select
+        options:
+          values: [general, players, roster, transfer, draft, pennant]
+
+      - name: subcategory
+        label: サブカテゴリ
+        type: string
+
+      - name: also_show_in
+        label: 追加掲載カテゴリ
+        type: select
+        list: true
+        options:
+          values: [general, players, roster, transfer, draft, pennant]
+
       - name: body
         label: 規程本文
         type: rich-text
         required: true
+
+  - name: guides
+    label: 実務ガイド
+    type: collection
+    path: guides
+    subfolders: false
+    filename:
+      template: "{primary}.yml"
+      field: create
+    view:
+      primary: title
+      fields: [id, title, description, extends]
+    fields:
+      - name: id
+        label: ガイドID
+        type: string
+        required: true
+      - name: title
+        label: ガイド名
+        type: string
+        required: true
+      - name: description
+        label: 概要
+        type: text
+      - name: extends
+        label: 継承元
+        type: string
+      - name: include
+        label: 参照する規程の一覧
+        type: string
+        list: true
+*** Add File: D:\@jpblSys\JPBL Regulations\JPBL_Regulations\requirements.txt
+PyYAML>=6.0,<7.0
+Markdown>=3.6,<4.0
+Jinja2>=3.1,<4.0
+*** Add File: D:\@jpblSys\JPBL Regulations\JPBL_Regulations\data\categories.yml
+general: 総則
+players: 選手作成・査定
+roster: 球団管理・編成
+transfer: 移籍・選手市場
+draft: ドラフト
+pennant: ペナントレース

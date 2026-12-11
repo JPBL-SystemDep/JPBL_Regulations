@@ -107,6 +107,14 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertIn('ResizeObserver', script)
         self.assertNotIn('column-count', script)
 
+    def test_masonry_spacing_and_per_column_divider_hooks(self):
+        script = (PROJECT / "assets" / "js" / "navigation.js").read_text(encoding="utf-8")
+        styles = (PROJECT / "assets" / "css" / "regulations.css").read_text(encoding="utf-8")
+        self.assertIn('--masonry-row-gap', script)
+        self.assertIn('masonry-divider', script)
+        self.assertIn('masonry-divider::before', styles)
+        self.assertIn('--masonry-column-gap:32', styles)
+
 
 if __name__ == "__main__":
     unittest.main()

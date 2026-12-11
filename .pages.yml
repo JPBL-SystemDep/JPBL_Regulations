@@ -1,0 +1,30 @@
+content:
+  - name: regulations
+    label: レギュレーション
+    type: collection
+    path: content
+    subfolders: true
+    filename:
+      template: "{primary}.md"
+      field: create
+    view:
+      primary: title
+      fields: [title, description]
+    fields:
+      - name: title
+        label: ページタイトル
+        type: string
+        required: true
+
+      - name: description
+        label: 概要
+        type: text
+
+      - name: order
+        label: 表示順
+        type: number
+
+      - name: body
+        label: 規程本文
+        type: rich-text
+        required: true

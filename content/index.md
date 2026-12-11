@@ -8,12 +8,16 @@ JPBLリーグペナントの規程集です。
 
 ## 正式規程集
 
-- [総則](../categories/general.html)
-- [選手作成・査定](../categories/players.html)
-- [球団管理・編成](../categories/roster.html)
-- [移籍・選手市場](../categories/transfer.html)
-- [ドラフト](../categories/draft.html)
-- [ペナントレース](../categories/pennant.html)
+- [全規程一覧](all.html)
+
+### カテゴリ別規程
+
+- [総則](categories/general.html)
+- [選手作成・査定](categories/players.html)
+- [球団管理・編成](categories/roster.html)
+- [移籍・選手市場](categories/transfer.html)
+- [ドラフト](categories/draft.html)
+- [ペナントレース](categories/pennant.html)
 
 ## 実務ガイド
 

@@ -68,6 +68,37 @@ def source_url(path: str, anchor: str | None, base_url: str) -> str:
     suffix = f"#{anchor}" if anchor else ""
     return f"{base_url}/content/{path}.html{suffix}"
 
+def aggregate_entry(regulation, base_url: str) -> dict:
+    prefix = "reg-" + regulation.path.encode("utf-8").hex()
+
+    rendered = markdown_html(
+        regulation.body,
+        regulation.path,
+        base_url,
+    )
+
+    # 規程ごとにアンカーの名前空間を分離
+    rendered = re.sub(
+        r'(\s)id="([^"]+)"',
+        lambda m: f'{m.group(1)}id="{prefix}-{m.group(2)}"',
+        rendered,
+    )
+
+    # ページ内リンクも対応するアンカーへ変更
+    rendered = re.sub(
+        r'(\s)href="#([^"]+)"',
+        lambda m: f'{m.group(1)}href="#{prefix}-{m.group(2)}"',
+        rendered,
+    )
+
+    return {
+        "id": prefix,
+        "title": regulation.meta.get("title", regulation.path),
+        "description": regulation.meta.get("description", ""),
+        "subcategory": regulation.meta.get("subcategory", ""),
+        "source_url": source_url(regulation.path, None, base_url),
+        "content": rendered,
+    }
 
 def write_page(template, destination: Path, **context) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -81,6 +112,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
     regulation_template = env.get_template("regulation.html")
     guide_template = env.get_template("guide.html")
     category_template = env.get_template("category.html")
+    all_template = env.get_template("all.html")
 
     # 既存の公開サイトを壊さないよう、一時ディレクトリに完成品を作ってから置換する。
     staging = Path(tempfile.mkdtemp(prefix="jpbl-regulations-", dir=root))
@@ -123,13 +155,67 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 guide_id=guide_id, entries=entries, base_url=base_url,
             )
 
+        all_groups = []
+
         for category_id, category_name in categories.items():
-            members = [regulation for regulation in regulations.values()
-                       if regulation.meta.get("category") == category_id
-                       or category_id in regulation.meta.get("also_show_in", [])]
-            members.sort(key=lambda item: (item.meta.get("order", 999999), item.path))
-            write_page(category_template, staging / "categories" / f"{category_id}.html",
-                       title=category_name, members=members, base_url=base_url)
+
+            members = [
+                regulation
+                for regulation in regulations.values()
+                if regulation.path != "index"
+                and (
+                    regulation.meta.get("category") == category_id
+                    or category_id in (
+                        regulation.meta.get("also_show_in") or []
+                    )
+                )
+            ]
+
+            members.sort(
+                key=lambda item: (
+                    item.meta.get("order", 999999),
+                    item.path
+                )
+            )
+
+            entries = [
+                aggregate_entry(member, base_url)
+                for member in members
+            ]
+
+            # カテゴリ別全文ページ
+            write_page(
+                category_template,
+                staging / "categories" / f"{category_id}.html",
+                title=category_name,
+                members=members,
+                entries=entries,
+                base_url=base_url,
+            )
+
+            # 全規程一覧では主カテゴリのみ掲載
+            primary_members = [
+                member for member in members
+                if member.meta.get("category") == category_id
+            ]
+
+            all_groups.append({
+                "id": category_id,
+                "title": category_name,
+                "entries": [
+                    aggregate_entry(member, base_url)
+                    for member in primary_members
+                ],
+            })
+
+        # 全規程一覧ページ
+        write_page(
+            all_template,
+            staging / "all.html",
+            title="全規程一覧",
+            groups=all_groups,
+            base_url=base_url,
+        )
 
         assets = root / "assets"
         if assets.exists():

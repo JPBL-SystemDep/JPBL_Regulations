@@ -106,6 +106,8 @@ def load_regulations(content_dir: Path, categories: dict) -> dict[str, Regulatio
         for category in additional:
             if category not in categories:
                 raise ValidationError(f"{source}: 未定義のカテゴリ '{category}' (also_show_in)")
+        if "wide" in meta and not isinstance(meta["wide"], bool):
+            raise ValidationError(f"{source}: wide は YAML の真偽値で指定してください")
         result[path] = Regulation(path, source, meta, body, extract_anchors(body, source))
     return result
 

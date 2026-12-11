@@ -78,6 +78,11 @@ def markdown_with_toc(text: str, source_path: str, base_url: str) -> tuple[str, 
         return f'{match.group("attribute")}="{html.escape(target, quote=True)}{match.group("fragment") or ""}"'
 
     rendered = MD_LINK.sub(replace, rendered)
+    def normalise_cell(match: re.Match) -> str:
+        attrs = re.sub(r'\s+align="[^"]*"', "", match.group(2) or "", flags=re.I)
+        attrs = re.sub(r'\s+style="[^"]*text-align\s*:\s*[^;\"]+;?[^\"]*"', "", attrs, flags=re.I)
+        return f"<{match.group(1)}{attrs} style=\"text-align: left;\">"
+    rendered = re.sub(r"<(th|td)(\s[^>]*)?>", normalise_cell, rendered, flags=re.I)
     rendered = re.sub(r"(<table\b[^>]*>.*?</table>)", r'<div class="table-scroll" tabindex="0" role="region" aria-label="表（横スクロール可能）">\1</div>', rendered, flags=re.DOTALL)
     return rendered, flatten_toc(renderer.toc_tokens)
 
@@ -90,7 +95,7 @@ def add_copy_links(rendered: str, path: str, base_url: str) -> str:
     pattern = re.compile(r'(<h([2-6]) id="([^"]+)">)(.*?)(</h\2>)', re.DOTALL)
     def add(match: re.Match) -> str:
         url = html.escape(source_url(path, match.group(3), base_url), quote=True)
-        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}" aria-label="この見出しへのリンクをコピー" title="この見出しへのリンクをコピー">🔗<span class="sr-only">この見出しへのリンクをコピー</span></button>{match.group(5)}'
+        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}" aria-label="この見出しへのリンクをコピー" title="この見出しへのリンクをコピー"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M5 11H4a3 3 0 0 1 0-6h2M11 5h1a3 3 0 0 1 0 6h-2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/></svg><span class="sr-only">この見出しへのリンクをコピー</span></button>{match.group(5)}'
     return pattern.sub(add, rendered)
 
 
@@ -138,7 +143,7 @@ def aggregate_entry(regulation, base_url: str, heading_offset: int) -> dict:
         "source_url": source_url(regulation.path, None, base_url),
         "content": rendered,
         "has_table": "<table" in rendered,
-        "requires_wide": rendered.count("<th") >= 4,
+        "requires_wide": regulation.meta.get("wide", False) is True,
     }
 
 def write_page(template, destination: Path, **context) -> None:
@@ -191,7 +196,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 title=regulation.meta.get("title", regulation.path),
                 description=regulation.meta.get("description", ""),
                 content=content, toc=toc, navigation=navigation, current_path=regulation.path, current_category=regulation.meta.get("category"),
-                layout="document", page_kind="regulation",
+                layout="document-layout", page_kind="regulation",
                 source_path=regulation.path,
                 categories=categories,
                 category=regulation.meta.get("category"),
@@ -222,7 +227,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 guide_template, staging / "guides" / f"{guide_id}.html",
                 title=guide.get("title", guide_id), description=guide.get("description", ""),
                 guide_id=guide_id, entries=entries, base_url=base_url, navigation=navigation,
-                current_path="", current_category="", layout="document", page_kind="guide",
+                current_path="", current_category="", layout="document-layout", page_kind="guide",
             )
 
         all_groups = []

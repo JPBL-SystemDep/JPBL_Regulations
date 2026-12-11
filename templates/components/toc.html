@@ -1,0 +1,1 @@
+{% if toc %}<aside class="page-toc panel"><p class="sidebar-title">このページ</p><ol>{% for item in toc %}<li class="toc-level-{{ item.level }}"><a href="#{{ item.id }}">{{ item.name }}</a></li>{% endfor %}</ol></aside>{% endif %}

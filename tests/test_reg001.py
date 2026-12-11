@@ -21,10 +21,10 @@ class Reg001Tests(unittest.TestCase):
         (self.root / "templates").mkdir()
         (self.root / "assets").mkdir()
         project = Path(__file__).resolve().parents[1]
-        for name in ("regulation.html", "guide.html", "category.html"):
-            shutil.copy(project / "templates" / name, self.root / "templates" / name)
-        shutil.copy(project / "assets" / "site.css", self.root / "assets" / "site.css")
+        shutil.copytree(project / "templates", self.root / "templates", dirs_exist_ok=True)
+        shutil.copytree(project / "assets", self.root / "assets", dirs_exist_ok=True)
         (self.root / "data" / "categories.yml").write_text("players: 選手\nroster: 編成\ndraft: ドラフト\n", encoding="utf-8")
+        (self.root / "content" / "index.md").write_text("---\ntitle: テスト規程\n---\nテスト用トップページ。\n", encoding="utf-8")
         (self.root / "content" / "players" / "basic.md").write_text(
             "---\ntitle: 基礎能力\ncategory: players\nalso_show_in: [roster]\n---\n# 本文\n## S制限 {#rank-s}\n対象節\n![図](image.png)\n### 子節\n含む\n## 次節 {#next}\n含まない\n", encoding="utf-8")
         (self.root / "content" / "players" / "image.png").write_bytes(b"fixture")

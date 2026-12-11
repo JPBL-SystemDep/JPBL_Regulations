@@ -1,0 +1,7 @@
+<aside class="sidebar panel" aria-label="規程ナビゲーション">
+  <p class="sidebar-title">規程カテゴリ</p>
+  {% for category in navigation %}
+  <section class="sidebar-category"><a class="sidebar-category-link" href="{{ base_url }}/categories/{{ category.id }}.html">{{ category.title }}</a>
+    {% for group in category.groups %}{% if group.label %}<p class="sidebar-subcategory">{{ group.label }}</p>{% endif %}<ul>{% for item in group["items"] %}<li><a href="{{ base_url }}/content/{{ item.path }}.html"{% if item.path == current_path %} aria-current="page"{% endif %}>{{ item.title }}</a></li>{% endfor %}</ul>{% endfor %}
+  </section>{% endfor %}
+</aside>

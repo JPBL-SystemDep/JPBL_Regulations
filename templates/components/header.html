@@ -1,0 +1,11 @@
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="brand" href="{{ base_url }}/index.html">JPBL Regulations</a>
+    <nav class="global-nav" aria-label="主要ナビゲーション">
+      <a href="{{ base_url }}/index.html"{% if page_kind == 'home' %} aria-current="page"{% endif %}>ホーム</a>
+      <a href="{{ base_url }}/all.html"{% if page_kind in ['all', 'category', 'regulation'] %} aria-current="page"{% endif %}>規程集</a>
+      <a href="{{ base_url }}/guides/index.html"{% if page_kind == 'guide' or page_kind == 'guides' %} aria-current="page"{% endif %}>実務ガイド</a>
+    </nav>
+    <button class="nav-toggle" type="button" aria-controls="mobile-nav-overlay" aria-expanded="false"><span class="sr-only">メニューを開く</span><span aria-hidden="true">☰</span></button>
+  </div>
+</header>

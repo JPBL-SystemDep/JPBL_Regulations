@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from html.parser import HTMLParser
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / "scripts"))
+from build import build
+
+
+class PageParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids: list[str] = []
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if "id" in values:
+            self.ids.append(values["id"])
+        if tag in ("a", "img", "link", "script"):
+            value = values.get("href") or values.get("src")
+            if value:
+                self.links.append(value)
+
+
+class Reg002GeneratedSiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.site = Path(cls.temp.name) / "site"
+        build(PROJECT, cls.site, "/JPBL_Regulations")
+        cls.pages = {}
+        for page in cls.site.rglob("*.html"):
+            parser = PageParser()
+            parser.feed(page.read_text(encoding="utf-8"))
+            cls.pages[page.relative_to(cls.site).as_posix()] = parser
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_no_duplicate_ids_and_internal_html_links_resolve(self):
+        for relative, parser in self.pages.items():
+            self.assertEqual(len(parser.ids), len(set(parser.ids)), relative)
+            for link in parser.links:
+                if link.startswith(("http:", "https:", "mailto:", "data:")):
+                    continue
+                target, _, fragment = link.partition("#")
+                if target.startswith("/JPBL_Regulations/"):
+                    target = target.removeprefix("/JPBL_Regulations/")
+                elif not target:
+                    target = relative
+                else:
+                    continue
+                if not target.endswith(".html"):
+                    continue
+                self.assertIn(target, self.pages, f"{relative}: {link}")
+                if fragment:
+                    self.assertIn(fragment, self.pages[target].ids, f"{relative}: {link}")
+
+    def test_required_pages_and_title_links_exist(self):
+        for expected in ("index.html", "all.html", "guides/index.html", "categories/players.html", "content/players/basic-abilities.html"):
+            self.assertIn(expected, self.pages)
+        all_page = (self.site / "all.html").read_text(encoding="utf-8")
+        self.assertNotIn("個別規程を開く", all_page)
+        self.assertNotIn("カテゴリを開く", all_page)
+        self.assertIn('href="/JPBL_Regulations/categories/players.html"', all_page)
+
+
+if __name__ == "__main__":
+    unittest.main()

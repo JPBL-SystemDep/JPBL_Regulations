@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ description|default('JPBL公式レギュレーション') }}">
+  <link rel="icon" href="https://jpbl-systemdep.github.io/JPBL_Assets/JPBL/Favicon.png">
+  <title>{{ title }} | JPBL Regulations</title>
+  <link rel="stylesheet" href="{{ base_url }}/assets/css/design-system.css">
+  <link rel="stylesheet" href="{{ base_url }}/assets/css/components.css">
+  <link rel="stylesheet" href="{{ base_url }}/assets/css/regulations.css">
+</head>
+<body>
+{% include 'components/header.html' %}
+<main class="site-main{% if layout == 'document' %} document-layout{% endif %}">
+  {% block page %}{% endblock %}
+</main>
+{% include 'components/mobile-nav.html' %}
+<script src="{{ base_url }}/assets/js/navigation.js" defer></script>
+</body>
+</html>

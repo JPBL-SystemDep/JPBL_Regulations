@@ -41,8 +41,18 @@ def resolve_content_target(source_path: str, target: str) -> str | None:
     return "/".join(parts)
 
 
-def markdown_html(text: str, source_path: str, base_url: str) -> str:
-    rendered = markdown.markdown(text, extensions=["extra", "attr_list", "sane_lists"])
+def flatten_toc(tokens: list[dict], result: list[dict] | None = None) -> list[dict]:
+    result = result if result is not None else []
+    for token in tokens:
+        result.append({"id": token["id"], "name": token["name"], "level": token["level"]})
+        flatten_toc(token.get("children", []), result)
+    return result
+
+
+def markdown_with_toc(text: str, source_path: str, base_url: str) -> tuple[str, list[dict]]:
+    renderer = markdown.Markdown(extensions=["extra", "attr_list", "sane_lists", "toc"])
+    rendered = renderer.convert(text)
+
 
     def replace(match: re.Match) -> str:
         target = match.group("target")
@@ -50,6 +60,11 @@ def markdown_html(text: str, source_path: str, base_url: str) -> str:
         if "://" in target or target.startswith(("/", "mailto:", "data:")):
             return match.group(0)
         clean, separator, query = target.partition("?")
+        if source_path == "index":
+            target = f"{base_url}/{clean}"
+            if separator:
+                target += separator + query
+            return f'{match.group("attribute")}="{html.escape(target, quote=True)}{match.group("fragment") or ""}"'
         resolved = resolve_content_target(source_path, clean)
         if resolved is None:
             return match.group(0)
@@ -61,7 +76,19 @@ def markdown_html(text: str, source_path: str, base_url: str) -> str:
             target += separator + query
         return f'{match.group("attribute")}="{html.escape(target, quote=True)}{match.group("fragment") or ""}"'
 
-    return MD_LINK.sub(replace, rendered)
+    return MD_LINK.sub(replace, rendered), flatten_toc(renderer.toc_tokens)
+
+
+def markdown_html(text: str, source_path: str, base_url: str) -> str:
+    return markdown_with_toc(text, source_path, base_url)[0]
+
+
+def add_copy_links(rendered: str, path: str, base_url: str) -> str:
+    pattern = re.compile(r'(<h([2-6]) id="([^"]+)">)(.*?)(</h\2>)', re.DOTALL)
+    def add(match: re.Match) -> str:
+        url = html.escape(source_url(path, match.group(3), base_url), quote=True)
+        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}">リンクをコピー</button>{match.group(5)}'
+    return pattern.sub(add, rendered)
 
 
 def source_url(path: str, anchor: str | None, base_url: str) -> str:
@@ -71,11 +98,11 @@ def source_url(path: str, anchor: str | None, base_url: str) -> str:
 def aggregate_entry(regulation, base_url: str) -> dict:
     prefix = "reg-" + regulation.path.encode("utf-8").hex()
 
-    rendered = markdown_html(
+    rendered = add_copy_links(markdown_html(
         regulation.body,
         regulation.path,
         base_url,
-    )
+    ), regulation.path, base_url)
 
     # 規程ごとにアンカーの名前空間を分離
     rendered = re.sub(
@@ -105,6 +132,23 @@ def write_page(template, destination: Path, **context) -> None:
     destination.write_text(template.render(**context), encoding="utf-8")
 
 
+def build_navigation(categories, regulations) -> list[dict]:
+    navigation = []
+    for category_id, title in categories.items():
+        members = [item for item in regulations.values() if item.path != "index" and
+                   (item.meta.get("category") == category_id or category_id in (item.meta.get("also_show_in") or []))]
+        members.sort(key=lambda item: (item.meta.get("order", 999999), item.path))
+        groups: list[dict] = []
+        by_label: dict[str, list] = {}
+        for item in members:
+            label = item.meta.get("subcategory") or ""
+            by_label.setdefault(label, []).append(item)
+        for label, items in by_label.items():
+            groups.append({"label": label, "items": [{"path": x.path, "title": x.meta.get("title", x.path)} for x in items]})
+        navigation.append({"id": category_id, "title": title, "groups": groups, "count": len(members)})
+    return navigation
+
+
 def build(root: Path, output: Path, base_url: str = "") -> None:
     categories, regulations, guides = validate(root)  # 出力作成前に全検証
     base_url = base_prefix(base_url)
@@ -113,16 +157,25 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
     guide_template = env.get_template("guide.html")
     category_template = env.get_template("category.html")
     all_template = env.get_template("all.html")
+    index_template = env.get_template("index.html")
+    guides_index_template = env.get_template("guides-index.html")
+    navigation = build_navigation(categories, regulations)
+    guide_summaries = [{"id": guide_id, "title": guide.get("title", guide_id), "description": guide.get("description", "")} for guide_id, guide in guides.items()]
 
     # 既存の公開サイトを壊さないよう、一時ディレクトリに完成品を作ってから置換する。
     staging = Path(tempfile.mkdtemp(prefix="jpbl-regulations-", dir=root))
     try:
         for regulation in regulations.values():
+            if regulation.path == "index":
+                continue
+            content, toc = markdown_with_toc(regulation.body, regulation.path, base_url)
+            content = add_copy_links(content, regulation.path, base_url)
             write_page(
                 regulation_template, staging / "content" / f"{regulation.path}.html",
                 title=regulation.meta.get("title", regulation.path),
                 description=regulation.meta.get("description", ""),
-                content=markdown_html(regulation.body, regulation.path, base_url),
+                content=content, toc=toc, navigation=navigation, current_path=regulation.path,
+                layout="document", page_kind="regulation",
                 source_path=regulation.path,
                 categories=categories,
                 category=regulation.meta.get("category"),
@@ -152,7 +205,8 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             write_page(
                 guide_template, staging / "guides" / f"{guide_id}.html",
                 title=guide.get("title", guide_id), description=guide.get("description", ""),
-                guide_id=guide_id, entries=entries, base_url=base_url,
+                guide_id=guide_id, entries=entries, base_url=base_url, navigation=navigation,
+                current_path="", layout="document", page_kind="guide",
             )
 
         all_groups = []
@@ -187,10 +241,11 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             write_page(
                 category_template,
                 staging / "categories" / f"{category_id}.html",
-                title=category_name,
+                title=category_name, description=f"{category_name}の規程",
                 members=members,
                 entries=entries,
-                base_url=base_url,
+                base_url=base_url, navigation=navigation, current_path="", layout="document", page_kind="category",
+                toc=[{"id": entry["id"], "name": entry["title"], "level": 2} for entry in entries],
             )
 
             # 全規程一覧では主カテゴリのみ掲載
@@ -214,7 +269,8 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             staging / "all.html",
             title="全規程一覧",
             groups=all_groups,
-            base_url=base_url,
+            base_url=base_url, navigation=navigation, current_path="", layout="document", page_kind="all",
+            toc=[{"id": f"category-{group['id']}", "name": group["title"], "level": 2} for group in all_groups],
         )
 
         assets = root / "assets"
@@ -224,23 +280,20 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
         # 最小構成でも入口を用意する。
         homepage = regulations.get("index")
         if homepage:
-            write_page(
-                regulation_template,
-                staging / "index.html",
-                title=homepage.meta.get("title", "JPBL Regulations"),
-                description=homepage.meta.get("description", ""),
-                content=markdown.markdown(
-                    homepage.body,
-                    extensions=["extra", "attr_list", "sane_lists"]
-                ),
-                source_path="index",
-                categories=categories,
-                category=None,
-                also_show_in=[],
-                base_url=base_url,
-            )
+            # トップ原本の導入文を保持し、規程・ガイドの導線は生成データへ一本化する。
+            # これにより原本内の旧一覧とUIカードが二重に表示されない。
+            intro_source = re.split(r"^##\s+", homepage.body, maxsplit=1, flags=re.MULTILINE)[0]
+            index_content, _ = markdown_with_toc(intro_source, "index", base_url)
+            for destination in (staging / "index.html", staging / "content" / "index.html"):
+                write_page(index_template, destination, title=homepage.meta.get("title", "JPBL Regulations"),
+                           description=homepage.meta.get("description", ""), content=index_content,
+                           base_url=base_url, navigation=navigation, guides=guide_summaries,
+                           layout="home", page_kind="home")
         else:
             raise ValidationError("content/index.md が存在しません")
+        write_page(guides_index_template, staging / "guides" / "index.html", title="実務ガイド",
+                   description="", guides=guide_summaries, base_url=base_url, navigation=navigation,
+                   layout="home", page_kind="guides")
         if output.exists():
             shutil.rmtree(output)
         # pathlib.replace は Windows のディレクトリで失敗する場合があるため、

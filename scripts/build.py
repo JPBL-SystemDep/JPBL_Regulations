@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import json
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -14,6 +15,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from resolver import ValidationError, extract_section
 from validator import validate
+from search_index import make_search_index
 
 
 MD_LINK = re.compile(r'(?P<attribute>href|src)="(?P<target>[^"#][^"]*?)(?P<fragment>#[^"]*)?"')
@@ -173,13 +175,14 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
     base_url = base_prefix(base_url)
     env = Environment(loader=FileSystemLoader(root / "templates"), autoescape=select_autoescape(["html"]))
     env.globals["asset_versions"] = {path: hashlib.sha256((root / "assets" / path).read_bytes()).hexdigest()[:12]
-                                     for path in ("css/design-system.css", "css/components.css", "css/regulations.css", "js/navigation.js")}
+                                     for path in ("css/design-system.css", "css/components.css", "css/regulations.css", "css/search.css", "js/navigation.js", "js/search.js")}
     regulation_template = env.get_template("regulation.html")
     guide_template = env.get_template("guide.html")
     category_template = env.get_template("category.html")
     all_template = env.get_template("all.html")
     index_template = env.get_template("index.html")
     guides_index_template = env.get_template("guides-index.html")
+    search_template = env.get_template("search.html")
     navigation = build_navigation(categories, regulations)
     guide_summaries = [{"id": guide_id, "title": guide.get("title", guide_id), "description": guide.get("description", "")} for guide_id, guide in guides.items()]
 
@@ -297,6 +300,21 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
         assets = root / "assets"
         if assets.exists():
             shutil.copytree(assets, staging / "assets")
+
+        # 個別規程と同じ Markdown 変換結果を用い、公開物の置換前に検索データを完成させる。
+        search_index = make_search_index(
+            regulations, categories,
+            lambda body, path: markdown_with_toc(body, path, base_url)[0],
+            lambda path, anchor: source_url(path, anchor, base_url),
+        )
+        index_data = json.dumps(search_index, ensure_ascii=False, separators=(",", ":"))
+        index_version = hashlib.sha256(index_data.encode("utf-8")).hexdigest()[:12]
+        index_path = staging / "assets" / "data" / "search-index.json"
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        index_path.write_text(index_data, encoding="utf-8")
+        write_page(search_template, staging / "search.html", title="規程検索", description="JPBL Regulations の全文検索",
+                   base_url=base_url, navigation=navigation, current_path="", current_category="", layout="search-layout", page_kind="search",
+                   categories=categories, search_index_version=index_version)
 
         # 最小構成でも入口を用意する。
         homepage = regulations.get("index")

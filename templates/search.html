@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block page %}
+<section class="search-page panel" data-search-page data-index-url="{{ base_url }}/assets/data/search-index.json?v={{ search_index_version }}">
+  <h1>規程検索</h1>
+  <form class="search-form" role="search" data-search-form>
+    <label for="regulation-search">規程を検索</label>
+    <div class="search-input-row"><input id="regulation-search" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="例：対ピンチ、ドラフト 高卒"><button type="button" class="search-clear" data-search-clear>クリア</button></div>
+  </form>
+  <div class="search-filters"><label for="search-category">カテゴリ</label><select id="search-category" data-search-category><option value="">すべて</option>{% for id, name in categories.items() %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></div>
+  <p class="search-status" data-search-status aria-live="polite">検索語を入力してください。</p>
+  <div class="search-results" data-search-results></div>
+  <button type="button" class="secondary search-more" data-search-more hidden>さらに表示</button>
+  <noscript><p>検索にはJavaScriptが必要です。<a href="{{ base_url }}/all.html">全規程一覧</a>をご覧ください。</p></noscript>
+</section>
+{% endblock %}

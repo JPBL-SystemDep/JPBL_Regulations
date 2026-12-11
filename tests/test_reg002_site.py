@@ -110,12 +110,12 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
     def test_masonry_spacing_and_per_column_divider_hooks(self):
         script = (PROJECT / "assets" / "js" / "navigation.js").read_text(encoding="utf-8")
         styles = (PROJECT / "assets" / "css" / "regulations.css").read_text(encoding="utf-8")
-        self.assertIn('--masonry-row-gap', script)
+        self.assertIn('--masonry-before-gap', script)
         self.assertIn('masonry-divider', script)
-        self.assertIn('masonry-divider::before', styles)
-        self.assertIn('--masonry-column-gap:32', styles)
+        self.assertNotIn('masonry-divider::before{position:absolute', styles)
         self.assertIn('.category-header + .aggregate-grid{margin-top:24px}', styles)
-        self.assertIn('.regulation-entry.masonry-divider{padding-top:16px}', styles)
+        self.assertIn('--masonry-column-gap:32px', styles)
+        self.assertIn('.regulation-entry.masonry-divider{box-sizing:border-box;padding-top:16px;border-top:1px solid var(--line)}', styles)
         self.assertIn('.aggregate-page .aggregate-body h4{margin:12px 0 6px}', styles)
 
 

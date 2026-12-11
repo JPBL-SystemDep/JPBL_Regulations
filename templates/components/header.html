@@ -6,6 +6,7 @@
       <a href="{{ base_url }}/all.html"{% if page_kind in ['all', 'category', 'regulation'] %} aria-current="page"{% endif %}>規程集</a>
       <a href="{{ base_url }}/guides/index.html"{% if page_kind == 'guide' or page_kind == 'guides' %} aria-current="page"{% endif %}>実務ガイド</a>
     </nav>
+    <form class="header-search" action="{{ base_url }}/search.html" method="get" role="search"><label class="sr-only" for="header-regulation-search">規程を検索</label><input id="header-regulation-search" name="q" type="search" placeholder="規程を検索"><button type="submit">検索</button></form>
     <button class="nav-toggle" type="button" aria-controls="mobile-nav-overlay" aria-expanded="false"><span class="sr-only">メニューを開く</span><span aria-hidden="true">☰</span></button>
   </div>
 </header>

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ base_url }}/assets/css/design-system.css?v={{ asset_versions['css/design-system.css'] }}">
   <link rel="stylesheet" href="{{ base_url }}/assets/css/components.css?v={{ asset_versions['css/components.css'] }}">
   <link rel="stylesheet" href="{{ base_url }}/assets/css/regulations.css?v={{ asset_versions['css/regulations.css'] }}">
+  {% if page_kind == 'search' %}<link rel="stylesheet" href="{{ base_url }}/assets/css/search.css?v={{ asset_versions['css/search.css'] }}">{% endif %}
 </head>
 <body>
 {% include 'components/header.html' %}
@@ -17,5 +18,6 @@
 </main>
 {% include 'components/mobile-nav.html' %}
 <script src="{{ base_url }}/assets/js/navigation.js?v={{ asset_versions['js/navigation.js'] }}" defer></script>
+{% if page_kind == 'search' %}<script src="{{ base_url }}/assets/js/search.js?v={{ asset_versions['js/search.js'] }}" defer></script>{% endif %}
 </body>
 </html>

@@ -83,6 +83,14 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertNotIn('<p class="eyebrow">', all_page)
         self.assertNotIn('>リンクをコピー<', all_page)
 
+    def test_hashed_assets_and_sidebar_controls_exist(self):
+        page = (self.site / "all.html").read_text(encoding="utf-8")
+        self.assertRegex(page, r"assets/css/components\.css\?v=[0-9a-f]{12}")
+        self.assertRegex(page, r"assets/js/navigation\.js\?v=[0-9a-f]{12}")
+        self.assertIn('class="sidebar-container"', page)
+        self.assertIn('data-view-switch', page)
+        self.assertIn('<svg viewBox="0 0 16 16"', page)
+
 
 if __name__ == "__main__":
     unittest.main()

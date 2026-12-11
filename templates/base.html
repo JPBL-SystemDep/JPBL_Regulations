@@ -6,9 +6,9 @@
   <meta name="description" content="{{ description|default('JPBL公式レギュレーション') }}">
   <link rel="icon" href="https://jpbl-systemdep.github.io/JPBL_Assets/JPBL/Favicon.png">
   <title>{{ title }} | JPBL Regulations</title>
-  <link rel="stylesheet" href="{{ base_url }}/assets/css/design-system.css">
-  <link rel="stylesheet" href="{{ base_url }}/assets/css/components.css">
-  <link rel="stylesheet" href="{{ base_url }}/assets/css/regulations.css">
+  <link rel="stylesheet" href="{{ base_url }}/assets/css/design-system.css?v={{ asset_versions['css/design-system.css'] }}">
+  <link rel="stylesheet" href="{{ base_url }}/assets/css/components.css?v={{ asset_versions['css/components.css'] }}">
+  <link rel="stylesheet" href="{{ base_url }}/assets/css/regulations.css?v={{ asset_versions['css/regulations.css'] }}">
 </head>
 <body>
 {% include 'components/header.html' %}
@@ -16,6 +16,6 @@
   {% block page %}{% endblock %}
 </main>
 {% include 'components/mobile-nav.html' %}
-<script src="{{ base_url }}/assets/js/navigation.js" defer></script>
+<script src="{{ base_url }}/assets/js/navigation.js?v={{ asset_versions['js/navigation.js'] }}" defer></script>
 </body>
 </html>

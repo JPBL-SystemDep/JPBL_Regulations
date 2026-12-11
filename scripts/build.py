@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 from pathlib import Path, PurePosixPath
 import re
@@ -137,6 +138,7 @@ def aggregate_entry(regulation, base_url: str, heading_offset: int) -> dict:
         "source_url": source_url(regulation.path, None, base_url),
         "content": rendered,
         "has_table": "<table" in rendered,
+        "requires_wide": rendered.count("<th") >= 4,
     }
 
 def write_page(template, destination: Path, **context) -> None:
@@ -165,6 +167,8 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
     categories, regulations, guides = validate(root)  # 出力作成前に全検証
     base_url = base_prefix(base_url)
     env = Environment(loader=FileSystemLoader(root / "templates"), autoescape=select_autoescape(["html"]))
+    env.globals["asset_versions"] = {path: hashlib.sha256((root / "assets" / path).read_bytes()).hexdigest()[:12]
+                                     for path in ("css/design-system.css", "css/components.css", "css/regulations.css", "js/navigation.js")}
     regulation_template = env.get_template("regulation.html")
     guide_template = env.get_template("guide.html")
     category_template = env.get_template("category.html")
@@ -256,7 +260,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 title=category_name, description=f"{category_name}の規程",
                 members=members,
                 entries=entries,
-                base_url=base_url, navigation=navigation, current_path="", current_category=category_id, layout="aggregate-layout", page_kind="category",
+                base_url=base_url, navigation=navigation, current_path="", current_category=category_id, show_view_switch=True, layout="aggregate-layout", page_kind="category",
                 toc=[{"id": entry["id"], "name": entry["title"], "level": 2} for entry in entries],
             )
 
@@ -281,7 +285,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
             staging / "all.html",
             title="全規程一覧",
             groups=all_groups,
-            base_url=base_url, navigation=navigation, current_path="", current_category="", layout="aggregate-layout", page_kind="all",
+            base_url=base_url, navigation=navigation, current_path="", current_category="", show_view_switch=True, layout="aggregate-layout", page_kind="all",
             toc=[{"id": f"category-{group['id']}", "name": group["title"], "level": 2} for group in all_groups],
         )
 

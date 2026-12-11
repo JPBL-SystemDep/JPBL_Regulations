@@ -99,6 +99,14 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertIn('<svg viewBox="0 0 16 16"', page)
         self.assertNotIn('requires-wide', aggregate)
 
+    def test_masonry_hooks_preserve_single_dom_sequence(self):
+        page = (self.site / "all.html").read_text(encoding="utf-8")
+        script = (PROJECT / "assets" / "js" / "navigation.js").read_text(encoding="utf-8")
+        self.assertIn('data-aggregate-grid', page)
+        self.assertIn('masonry-active', script)
+        self.assertIn('ResizeObserver', script)
+        self.assertNotIn('column-count', script)
+
 
 if __name__ == "__main__":
     unittest.main()

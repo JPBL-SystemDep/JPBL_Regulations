@@ -114,6 +114,7 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertIn('masonry-divider', script)
         self.assertIn('masonry-divider::before', styles)
         self.assertIn('--masonry-column-gap:32', styles)
+        self.assertIn('.category-header + .aggregate-grid{margin-top:24px}', styles)
 
 
 if __name__ == "__main__":

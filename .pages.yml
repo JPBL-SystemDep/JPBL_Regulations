@@ -72,6 +72,10 @@ content:
       - name: extends
         label: 継承元
         type: string
+      - name: hidden
+        label: 非公開（継承専用）
+        type: boolean
+        default: false
       - name: include
         label: 参照する規程の一覧
         type: string

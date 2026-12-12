@@ -3,12 +3,17 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from resolver import ValidationError, load_guides, load_regulations, load_yaml
+from quick_reference import load_quick_references
 
 
 def validate(root: Path) -> tuple[dict, dict, dict]:
     categories = load_yaml(root / "data" / "categories.yml")
     regulations = load_regulations(root / "content", categories)
     guides = load_guides(root / "guides", regulations)
+    quick_references = load_quick_references(root, regulations)
+    for guide_id in quick_references:
+        if guide_id not in guides:
+            raise ValidationError(f"data/quick-reference: 対応するガイド '{guide_id}' がありません")
     return categories, regulations, guides
 
 

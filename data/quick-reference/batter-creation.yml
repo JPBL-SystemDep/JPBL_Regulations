@@ -1,0 +1,64 @@
+id: batter-creation
+extends: player-creation-common
+source_hashes:
+  roster/ability-limits#batter: aa601d4b552caeefcc3d2ee8b8973a4a5d0b0ab8feee68b2fc0625120daa577d
+  roster/special-limits#batter: a3108746966d873f26c817ff919c14a0b46c3203732e6c2ff9559eb17066f705
+  players/batter-special#average-hitter: 5530712246ad05deba36390f8fdba30de330bf5b0a03d843c06bce424b411f8c
+  players/batter-special#adversity: 8b9a1ba0360f9f370251afda732e1e6e278582800ffd1b73071f326fc456cd54
+  players/batter-special#catcher: af447099311951009024235cb7b62395840a682d39132f4812a2a459a8fc7740
+  players/batter-special#framing: 341f7d7debc9f549225d0f70e07fe90cc8d5404d51587db236020171d8eb07db
+  players/batter-special#intimidation: e5dcb0b1d29cbd364d6af2a1eaed765404ed4b769b0ebdbafa74294f8220d448
+  players/pitcher-special#batter-pitcher-special: 4093592bbb3bea430261a449349d75d470a531ac1329bb5e95f5f741a81ace6b
+card_groups:
+  - title: 基礎能力制限・保有人数制限
+    cards:
+      - label: ミートC～S
+        value: 球団8人
+        detail: "二軍含む球団全体。共存の有無を問わない。"
+        source: roster/ability-limits#batter
+      - label: パワーA～S
+        value: 球団4人
+        detail: "二軍含む球団全体。"
+        source: roster/ability-limits#batter
+      - label: パワーS
+        value: 1人
+        detail: "パワーA枠を使用。"
+        source: roster/ability-limits#batter
+tables:
+  - title: 野手特殊能力別制限・取得条件
+    rows:
+      - name: パワーヒッター
+        condition: AHとの共存条件に注意
+        limit: "4人（広角打法／プルヒッターとの共存は3人）"
+        source: roster/special-limits#batter
+      - name: アベレージヒッター
+        condition: "ミートAは一部例外を除き禁止。首位打者、.360以上または180安打以上等。PHとの共存は三冠王経験者または.360以上かつ35本以上。"
+        limit: 2人
+        source: players/batter-special#average-hitter
+      - name: 逆境〇
+        condition: 二軍選手にむやみに付与しない
+        limit: 4人
+        source: players/batter-special#adversity
+      - name: 代打〇
+        condition: —
+        limit: "4人（原文早見表のみ）"
+        source: roster/special-limits#batter
+      - name: キャッチャー
+        condition: "Cまで全面許可、B以上は優勝経験必須"
+        limit: —
+        source: players/batter-special#catcher
+      - name: フレーミング
+        condition: "◎全面許可、〇はキャB資格保有者のみ（キャCのまま採用可）"
+        limit: —
+        source: players/batter-special#framing
+      - name: 打者威圧感
+        condition: "5年以内に本塁打王経験かつ2年連続40本以上、または三冠王経験者。その他は完全相談。"
+        limit: —
+        source: players/batter-special#intimidation
+      - name: 野手への投手特殊能力付与
+        condition: "原則認めるが、対ピンチBは例外なく禁止"
+        limit: —
+        source: players/pitcher-special#batter-pitcher-special
+notes:
+  - text: "A共存は最大3種類。S共存は最大2種類。ミートS／パワーSの共存は禁止し、それぞれGM／PL許可。"
+    source: players/basic-abilities#rank-limits

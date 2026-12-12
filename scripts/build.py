@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import html
 import json
@@ -13,8 +14,9 @@ import tempfile
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from resolver import ValidationError, extract_section
+from resolver import ValidationError, extract_section, normalise_reference
 from validator import validate
+from quick_reference import load_quick_references
 from search_index import make_search_index
 
 
@@ -148,6 +150,82 @@ def aggregate_entry(regulation, base_url: str, heading_offset: int) -> dict:
         "requires_wide": regulation.meta.get("wide", False) is True,
     }
 
+
+def guide_entry_prefix(path: str, anchor: str | None) -> str:
+    return f"guide-{path.encode('utf-8').hex()}-{anchor or 'all'}"
+
+
+def guide_entry_id(path: str, anchor: str | None) -> str:
+    return guide_entry_prefix(path, anchor) + "-section"
+
+
+def guide_entries(guide, regulations, base_url: str) -> list[dict]:
+    references = guide["_resolved"]
+
+    def matching_reference(path: str, anchor: str | None):
+        for ref in references:
+            if ref.path != path:
+                continue
+            if ref.anchor is None or ref.anchor == anchor:
+                return ref
+        return None
+
+    entries = []
+    for ref in references:
+        regulation = regulations[ref.path]
+        body = extract_section(regulation, ref.anchor) if ref.anchor else regulation.body
+        prefix = guide_entry_prefix(ref.path, ref.anchor)
+        rendered = markdown_html(body, regulation.path, base_url)
+        rendered = re.sub(r'(\s)id="([^"]+)"', lambda item: f'{item.group(1)}id="{prefix}-{item.group(2)}"', rendered)
+
+        def local_link(match: re.Match) -> str:
+            anchor = match.group(2)
+            target = matching_reference(ref.path, anchor)
+            if target is None:
+                return match.group(0)
+            return f'{match.group(1)}href="#{guide_entry_prefix(target.path, target.anchor)}-{anchor}"'
+
+        rendered = re.sub(r'(\s)href="#([^"]+)"', local_link, rendered)
+        content_link = re.compile(r'(\s)href="' + re.escape(f'{base_url}/content/') + r'([^"#]+)\.html#([^"]+)"')
+
+        def content_target(match: re.Match) -> str:
+            target = matching_reference(match.group(2), match.group(3))
+            if target is None:
+                return match.group(0)
+            return f'{match.group(1)}href="#{guide_entry_prefix(target.path, target.anchor)}-{match.group(3)}"'
+
+        rendered = content_link.sub(content_target, rendered)
+        entries.append({
+            "id": guide_entry_id(ref.path, ref.anchor),
+            "title": regulation.meta.get("title", regulation.path),
+            "content": rendered,
+            "source_url": source_url(ref.path, ref.anchor, base_url),
+            "source_label": f"{ref.path}{'#' + ref.anchor if ref.anchor else ''}",
+        })
+    return entries
+
+
+def prepare_quick_reference(reference: dict, base_url: str) -> dict:
+    result = copy.deepcopy(reference)
+
+    def visit(value):
+        if isinstance(value, dict):
+            if isinstance(value.get("source"), str):
+                source = normalise_reference(value["source"], Path("quick-reference"))
+                value["url"] = source_url(source.path, source.anchor, base_url)
+            for child in value.values():
+                visit(child)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child)
+
+    visit(result)
+    slots = result.get("star_slots")
+    if slots and isinstance(slots.get("match_source"), str):
+        source = normalise_reference(slots["match_source"], Path("quick-reference"))
+        slots["match_url"] = source_url(source.path, source.anchor, base_url)
+    return result
+
 def write_page(template, destination: Path, **context) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(template.render(**context), encoding="utf-8")
@@ -175,7 +253,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
     base_url = base_prefix(base_url)
     env = Environment(loader=FileSystemLoader(root / "templates"), autoescape=select_autoescape(["html"]))
     env.globals["asset_versions"] = {path: hashlib.sha256((root / "assets" / path).read_bytes()).hexdigest()[:12]
-                                     for path in ("css/design-system.css", "css/components.css", "css/regulations.css", "css/search.css", "js/navigation.js", "js/search.js")}
+                                     for path in ("css/design-system.css", "css/components.css", "css/regulations.css", "css/guides.css", "css/search.css", "js/navigation.js", "js/search.js")}
     regulation_template = env.get_template("regulation.html")
     guide_template = env.get_template("guide.html")
     category_template = env.get_template("category.html")
@@ -184,7 +262,8 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
     guides_index_template = env.get_template("guides-index.html")
     search_template = env.get_template("search.html")
     navigation = build_navigation(categories, regulations)
-    guide_summaries = [{"id": guide_id, "title": guide.get("title", guide_id), "description": guide.get("description", "")} for guide_id, guide in guides.items()]
+    guide_summaries = [{"id": guide_id, "title": guide.get("title", guide_id), "description": guide.get("description", "")} for guide_id, guide in guides.items() if guide.get("hidden") is not True]
+    quick_references = load_quick_references(root, regulations)
 
     # 既存の公開サイトを壊さないよう、一時ディレクトリに完成品を作ってから置換する。
     staging = Path(tempfile.mkdtemp(prefix="jpbl-regulations-", dir=root))
@@ -216,21 +295,17 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 shutil.copy2(asset, destination)
 
         for guide_id, guide in guides.items():
-            entries = []
-            for ref in guide["_resolved"]:
-                regulation = regulations[ref.path]
-                body = extract_section(regulation, ref.anchor) if ref.anchor else regulation.body
-                entries.append({
-                    "title": regulation.meta.get("title", regulation.path),
-                    "content": markdown_html(body, regulation.path, base_url),
-                    "source_url": source_url(ref.path, ref.anchor, base_url),
-                    "source_label": f"{ref.path}{'#' + ref.anchor if ref.anchor else ''}",
-                })
+            if guide.get("hidden") is True:
+                continue
+            entries = guide_entries(guide, regulations, base_url)
+            sibling_guides = [item for item in guide_summaries if item["id"] in {"batter-creation", "pitcher-creation"}]
             write_page(
                 guide_template, staging / "guides" / f"{guide_id}.html",
                 title=guide.get("title", guide_id), description=guide.get("description", ""),
                 guide_id=guide_id, entries=entries, base_url=base_url, navigation=navigation,
+                sibling_guides=sibling_guides, quick_reference=prepare_quick_reference(quick_references[guide_id], base_url) if guide_id in quick_references else None,
                 current_path="", current_category="", layout="document-layout", page_kind="guide",
+                toc=([{"id": "quick-reference-title", "name": "選手作成早見表", "level": 2}] if guide_id in quick_references else []) + [{"id": "guide-details", "name": "詳細規程", "level": 2}],
             )
 
         all_groups = []

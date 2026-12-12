@@ -1,0 +1,81 @@
+id: player-creation-common
+source_hashes:
+  roster/star-limits#limits: 0c44ba3e6bd92bbcea8a1869ba45522a105550f60d124c4fe5895d284babf302
+  roster/star-limits#match-exception: 0bc708eef08d1b84ef84b2316e7a7b33875c9554b63afe9a7062cc0293614f3e
+  roster/star-player#limits: 40683598ca00071f01ec0a4e11aaf5807751a2f1b9330d982c246af5edce8657
+  roster/star-player#eligibility: 43fb0cfc44a82be68b371e34c40446a730018da8dac565d9bacea1cb7de64593
+  players/special-abilities#count: b5a0f4cbc795ea971e6d039b4f3c521f862dc257485eaa0b7c4789de3a26f1e8
+  players/special-abilities#approval: 4548eb766b3a2fb967b9faccb58dd95b4c68abd484f99dc0f93c81f7c524455e
+  roster/special-limits#gold: 1e80d38440341626de501b1e79a2322ab113ee35f48cab555a398ead7407da44
+  players/other-special#gold: ef9a4ee77f8a8fdba2863c0d715879063dc2dbcf6cc9ef1d82eda35942a375a6
+  players/other-special#strong-opponent: e9a5836ce233e10c673861cb43fc7b43d351403c9de1586f1fb759324b18ccd7
+  players/other-special#prohibited: 23f4b76a7d63894545781f4edc7f9e1978816e772c745e3abcce365b32bb8573
+  players/basic-abilities#rank-limits: ded7221631afb8a0531b0158ecd87b1c8079451237b414ed993ecc836e89f9ee
+  players/basic-abilities#growth: 6199c3501eedc019906aaa857317514b3f5c76a9d47087a411c6d9ecd1ffb05a
+  roster/entry#outside-draft: 7358668d6f97e736c24ee1e9d4d1b106e5e5c87ff6dab15c125e7ff3d2aaed77
+  players/star-rating#adjustment: d0f2a06b3d551ea3eb762102717306202f4b53687ea07df9700e914a7e3b2ae1
+star_slots:
+  source: roster/star-limits#limits
+  match_source: roster/star-limits#match-exception
+  notes:
+    - text: "470～520枠を420枠に回す場合は要相談。"
+      source: roster/star-limits#limits
+    - text: "スタープレイヤーは1人・最大☆600。高卒入団3年／大卒入団2年経過かつ一定実績が必要。"
+      source: roster/star-player#limits
+    - text: "エースピッチャーは1人・最大☆550（オリ変取得時☆560）。スタミナA以上の投手一番手で、採用時のスターは野手に限定。"
+      source: roster/star-player#eligibility
+card_groups:
+  - title: 特殊能力数
+    cards:
+      - label: 表の特殊能力
+        value: 青12個（3段）＋緑2個
+        detail: "最大14個。赤特・青赤特は算入しない。"
+        source: players/special-abilities#count
+      - label: 金特殊能力（個人）
+        value: 原則33歳以上・1個
+        detail: "例外は正式規程・要確認。"
+        source: players/other-special#gold
+      - label: 金特殊能力（球団）
+        value: 3人
+        detail: "例外金特と通常枠の関係は未確定。"
+        source: roster/special-limits#gold
+tables:
+  - title: 共通の取得条件
+    note: "条件のない能力は、この早見表で許可を断定しない。正式規程を確認すること。"
+    rows:
+      - name: 対左打者A・チャンスA・対左投手A・盗塁A
+        condition: PL2人の承認が必要
+        limit: —
+        source: players/special-abilities#approval
+      - name: 対強打者・対エース
+        condition: 許可制
+        limit: 人数制限なし
+        source: players/other-special#strong-opponent
+rating_rows:
+  - condition: 二刀流選手
+    value: −100
+    source: players/star-rating#adjustment
+  - condition: 球速155km/h以上・特能6個以内・総変10未満
+    value: −30
+    source: players/star-rating#adjustment
+  - condition: オリジナル変化球持ち
+    value: −10
+    source: players/star-rating#adjustment
+  - condition: 人気者取得による☆2増加
+    value: 増加を無効
+    source: players/star-rating#adjustment
+  - condition: フル出場によるアレンジチームの☆増加
+    value: 作成選手の☆査定を優先、突破無効
+    source: players/star-rating#adjustment
+  - condition: 投手緑特能の投球位置左右
+    value: 控除対象（数値記載なし）
+    source: players/star-rating#adjustment
+notes:
+  - text: "S99上限、100禁止、S共存は最大2種類。"
+    source: players/basic-abilities#rank-limits
+  - text: "超晩成を選択。忘れても基本的に再走不要。"
+    source: players/basic-abilities#growth
+  - text: "ドラフト外入団は3か月☆350以下。強化は都度GM・PLらの承認。"
+    source: roster/entry#outside-draft
+  - text: "ムード〇／×、精神的支柱、球界の頭脳は禁止。"
+    source: players/other-special#prohibited

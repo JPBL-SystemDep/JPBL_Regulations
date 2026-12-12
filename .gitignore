@@ -2,3 +2,4 @@ site/
 site-root-test/
 __pycache__/
 *.py[cod]
+docs/

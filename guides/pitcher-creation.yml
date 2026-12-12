@@ -1,0 +1,12 @@
+id: pitcher-creation
+title: 選手作成（投手）
+description: 投手の作成・査定に必要な共通規程、個人能力制限、球団内保有制限を集約する。
+extends: player-creation-common
+include:
+  - players/pitching
+  - roster/ability-limits#pitcher
+  - players/pitcher-special#pinch-a
+  - players/pitcher-special#intimidation
+  - players/pitcher-special#start
+  - players/pitcher-special#gyroball
+  - roster/special-limits#pitcher

@@ -1,0 +1,62 @@
+id: pitcher-creation
+extends: player-creation-common
+source_hashes:
+  players/pitching#breaking-balls: 712b6ab34b9bf66e3ab7f34f02071d26a46ed9e3dfe2f9763209289f538f0e4a
+  players/pitching#batting: 4401c917948b459fbd5c486b45620a0c3e8eed9cee6becef9bc52c76276db7b5
+  roster/ability-limits#pitcher: 31f7949822c7abb39d0d541e6593b6bfa5a6b60168d56f67f18b5a56d7645df7
+  roster/special-limits#pitcher: a5c96af5b9a973fb22b17cc5fc61d063821f1f0c2f39aa276bac2f5a6463e2db
+  players/pitcher-special#pinch-a: eff689e39ee007d32f81dbd084582d128635673f5906a35ce054407e5fd19943
+  players/pitcher-special#intimidation: 2829fd5e388232172db253766d93e9aa11a0d844aff95010dde445c4aad118d9
+  players/pitcher-special#start: cf86dda87a22e279762a3daf64e660cad9a5a57283f578d456c7019b3085ec33
+  players/pitcher-special#gyroball: 10254f37c2d4dc933c04397461adc3099881b59097816659d465254069152039
+card_groups:
+  - title: 基礎能力制限・保有人数制限
+    cards:
+      - label: 総変化量（先発）
+        value: 13
+        detail: "先発・中継ぎ兼任も13。ストレート除外、第二ストレートは算入。"
+        source: players/pitching#breaking-balls
+      - label: 総変化量（中継ぎ）
+        value: 14
+        detail: "ストレート除外、第二ストレートは算入。"
+        source: players/pitching#breaking-balls
+      - label: 球種数
+        value: 5球種
+        detail: "ストレート除外、第二ストレートはカウント。"
+        source: players/pitching#breaking-balls
+      - label: 総変化量10以上
+        value: "先発4人／救援3人"
+        detail: "球団内の保有人数制限。"
+        source: roster/ability-limits#pitcher
+tables:
+  - title: 投手特殊能力別制限・取得条件
+    rows:
+      - name: キレ〇＋奪三振
+        condition: 両立時の人数制限
+        limit: "先発3人、救援3人"
+        source: roster/special-limits#pitcher
+      - name: 対ピンチB以上
+        condition: "Aは下記参照"
+        limit: "先発3人、救援3人"
+        source: roster/special-limits#pitcher
+      - name: 対ピンチA
+        condition: "先発適性保有者及びスタミナC以上は原則禁止。それ以外は相談の上解禁。指標・多数のGM／PL許可による例外あり。"
+        limit: "B以上の枠に含む"
+        source: players/pitcher-special#pinch-a
+      - name: 投手威圧感
+        condition: "5年目28歳以上、相談の上完全許可制"
+        limit: 1人
+        source: players/pitcher-special#intimidation
+      - name: 立ち上がり〇
+        condition: "PL2名に加えGMの許可必須"
+        limit: —
+        source: players/pitcher-special#start
+      - name: ジャイロボール
+        condition: "MAREさんに意見を伺い、GMに認否のみ事後報告"
+        limit: —
+        source: players/pitcher-special#gyroball
+notes:
+  - text: "コントロールS／スタミナSの共存は禁止。"
+    source: players/basic-abilities#rank-limits
+  - text: "打撃能力はミートE・パワーDが上限。それ以外はGM／PL許可。"
+    source: players/pitching#batting

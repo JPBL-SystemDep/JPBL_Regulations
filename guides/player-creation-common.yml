@@ -1,0 +1,18 @@
+id: player-creation-common
+title: 選手作成共通規程
+description: 野手・投手ガイドの継承用定義
+hidden: true
+include:
+  - players/profile
+  - general/creative-expression
+  - players/basic-abilities
+  - players/special-abilities
+  - players/other-special
+  - players/star-rating
+  - roster/star-limits
+  - roster/star-player
+  - roster/special-limits#gold
+  - roster/registration#roster-size
+  - roster/entry#outside-draft
+  - roster/foreign-players
+  - pennant/deadlines#adjustment

@@ -167,6 +167,8 @@ def load_guides(guides_dir: Path, regulations: dict[str, Regulation]) -> dict[st
             include = []
         if not isinstance(include, list):
             raise ValidationError(f"{source}: include はリストで指定してください")
+        if "hidden" in data and not isinstance(data["hidden"], bool):
+            raise ValidationError(f"{source}: hidden は YAML の真偽値で指定してください")
         data["_source"] = source
         data["_references"] = [normalise_reference(item, source) for item in include]
         guides[guide_id] = data

@@ -1,6 +1,6 @@
 ---
 title: その他規則
-order: 10
+order: 40
 category: general
 ---
 ## その他規則 {#others}

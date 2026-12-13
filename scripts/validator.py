@@ -20,12 +20,29 @@ def validate(root: Path) -> tuple[dict, dict, dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="JPBL Regulations の参照定義を検証します")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--guide-audit", metavar="GUIDE", help="ガイドの収録順・セクションを読み取り専用で表示します")
     args = parser.parse_args()
     try:
         _, regulations, guides = validate(args.root.resolve())
     except ValidationError as exc:
         print(f"ERROR: {exc}")
         return 1
+    if args.guide_audit:
+        guide = guides.get(args.guide_audit)
+        if guide is None:
+            print(f"ERROR: guide '{args.guide_audit}' はありません")
+            return 1
+        print(f"Guide audit: {args.guide_audit}")
+        for number, section in enumerate(guide.get("_sections", []), start=1):
+            print(f"{number}. {section['title']} ({section['id']})")
+            for ref in section["references"]:
+                print(f"   - {ref.path}{'#' + ref.anchor if ref.anchor else ''}")
+        for exclusion in guide.get("_exclusions", []):
+            print(f"Exclude: {exclusion['reference']} — {exclusion['reason']}")
+        if not guide.get("_sections"):
+            for ref in guide["_resolved"]:
+                print(f"- {ref.path}{'#' + ref.anchor if ref.anchor else ''}")
+        return 0
     print(f"OK: {len(regulations)} regulation(s), {len(guides)} guide(s)")
     return 0
 

@@ -189,4 +189,52 @@ def load_guides(guides_dir: Path, regulations: dict[str, Regulation]) -> dict[st
 
     for guide_id, guide in guides.items():
         guide["_resolved"] = chain(guide_id, [])
+        exclusions = guide.get("exclude", [])
+        if exclusions is None:
+            exclusions = []
+        if not isinstance(exclusions, list):
+            raise ValidationError(f"{guide['_source']}: exclude はリストで指定してください")
+        excluded: set[tuple[str, str | None]] = set()
+        for item in exclusions:
+            if not isinstance(item, dict) or not isinstance(item.get("reference"), str) or not isinstance(item.get("reason"), str) or not item["reason"].strip():
+                raise ValidationError(f"{guide['_source']}: exclude は reference と reason を持つ項目で指定してください")
+            ref = normalise_reference(item["reference"], guide["_source"])
+            if ref.key in excluded or ref.key not in {candidate.key for candidate in guide["_resolved"]}:
+                raise ValidationError(f"{guide['_source']}: exclude の参照が収録対象にありません: {item['reference']}")
+            excluded.add(ref.key)
+        if excluded:
+            guide["_resolved"] = [ref for ref in guide["_resolved"] if ref.key not in excluded]
+        guide["_exclusions"] = exclusions
+        sections = guide.get("sections")
+        if sections is None:
+            continue
+        if not isinstance(sections, list) or not sections:
+            raise ValidationError(f"{guide['_source']}: sections は空でないリストで指定してください")
+        expected = {ref.key for ref in guide["_resolved"]}
+        placed: set[tuple[str, str | None]] = set()
+        resolved_sections = []
+        section_ids: set[str] = set()
+        for section in sections:
+            if not isinstance(section, dict):
+                raise ValidationError(f"{guide['_source']}: sections の各項目はマッピングで指定してください")
+            section_id, title, include = section.get("id"), section.get("title"), section.get("include")
+            if not isinstance(section_id, str) or not section_id or section_id in section_ids:
+                raise ValidationError(f"{guide['_source']}: sections.id は重複しない非空文字列で指定してください")
+            if not isinstance(title, str) or not title or not isinstance(include, list) or not include:
+                raise ValidationError(f"{guide['_source']}: section '{section_id}' の title と include は必須です")
+            section_ids.add(section_id)
+            refs = [normalise_reference(item, guide["_source"]) for item in include]
+            resolve_references(refs, regulations, guide["_source"])
+            for ref in refs:
+                if ref.key not in expected:
+                    raise ValidationError(f"{guide['_source']}: section '{section_id}' の参照は収録対象外です: {ref.path}{'#' + ref.anchor if ref.anchor else ''}")
+                if ref.key in placed:
+                    raise ValidationError(f"{guide['_source']}: sections 内で参照が重複しています: {ref.path}{'#' + ref.anchor if ref.anchor else ''}")
+                placed.add(ref.key)
+            resolved_sections.append({"id": section_id, "title": title, "references": refs})
+        missing = expected - placed
+        if missing:
+            labels = ", ".join(f"{path}{'#' + anchor if anchor else ''}" for path, anchor in sorted(missing))
+            raise ValidationError(f"{guide['_source']}: sections に未配置の収録対象があります: {labels}")
+        guide["_sections"] = resolved_sections
     return guides

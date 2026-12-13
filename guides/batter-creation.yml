@@ -8,3 +8,37 @@ include:
   - roster/special-limits#batter
   - players/pitcher-special#batter-pitcher-special
   - players/scouting-guidelines
+sections:
+  - id: basic-abilities
+    title: 基礎能力・査定
+    include:
+      - players/basic-abilities
+      - roster/ability-limits#batter
+      - players/scouting-guidelines
+  - id: special-abilities
+    title: 特殊能力
+    include:
+      - players/special-abilities
+      - players/batter-special
+      - roster/special-limits#batter
+      - players/pitcher-special#batter-pitcher-special
+      - players/other-special
+      - roster/special-limits#gold
+  - id: star-rating
+    title: ☆評価・戦力編成
+    include:
+      - players/star-rating
+      - roster/star-limits
+      - roster/star-player
+  - id: profile
+    title: プロフィール・創作
+    include:
+      - players/profile
+      - general/creative-expression
+  - id: entry-registration
+    title: 入団・登録・調整
+    include:
+      - roster/registration#roster-size
+      - roster/entry#outside-draft
+      - roster/foreign-players
+      - pennant/deadlines#adjustment

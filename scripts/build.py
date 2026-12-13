@@ -159,11 +159,12 @@ def guide_entry_id(path: str, anchor: str | None) -> str:
     return guide_entry_prefix(path, anchor) + "-section"
 
 
-def guide_entries(guide, regulations, base_url: str) -> list[dict]:
-    references = guide["_resolved"]
+def guide_entries(guide, regulations, base_url: str, references=None) -> list[dict]:
+    references = references or guide["_resolved"]
+    all_references = guide["_resolved"]
 
     def matching_reference(path: str, anchor: str | None):
-        for ref in references:
+        for ref in all_references:
             if ref.path != path:
                 continue
             if ref.anchor is None or ref.anchor == anchor:
@@ -176,6 +177,7 @@ def guide_entries(guide, regulations, base_url: str) -> list[dict]:
         body = extract_section(regulation, ref.anchor) if ref.anchor else regulation.body
         prefix = guide_entry_prefix(ref.path, ref.anchor)
         rendered = markdown_html(body, regulation.path, base_url)
+        rendered = promote_aggregate_headings(rendered, 3)
         rendered = re.sub(r'(\s)id="([^"]+)"', lambda item: f'{item.group(1)}id="{prefix}-{item.group(2)}"', rendered)
 
         def local_link(match: re.Match) -> str:
@@ -200,12 +202,12 @@ def guide_entries(guide, regulations, base_url: str) -> list[dict]:
             "title": regulation.meta.get("title", regulation.path),
             "content": rendered,
             "source_url": source_url(ref.path, ref.anchor, base_url),
-            "source_label": f"{ref.path}{'#' + ref.anchor if ref.anchor else ''}",
+            "source_label": regulation.meta.get("title", ref.path),
         })
     return entries
 
 
-def prepare_quick_reference(reference: dict, base_url: str) -> dict:
+def prepare_quick_reference(reference: dict, regulations: dict, base_url: str) -> dict:
     result = copy.deepcopy(reference)
 
     def visit(value):
@@ -221,7 +223,13 @@ def prepare_quick_reference(reference: dict, base_url: str) -> dict:
                         continue
                     seen.add(reference)
                     item = normalise_reference(reference, Path("quick-reference"))
-                    value["source_links"].append({"label": reference, "url": source_url(item.path, item.anchor, base_url)})
+                    regulation = regulations[item.path]
+                    label = regulation.meta.get("title", item.path)
+                    if item.anchor:
+                        heading = re.search(r"^#+\s+(.+?)(?:\s+\{#[^}]+\})?\s*$", extract_section(regulation, item.anchor), re.MULTILINE)
+                        if heading:
+                            label += f" — {heading.group(1)}"
+                    value["source_links"].append({"label": label, "url": source_url(item.path, item.anchor, base_url)})
             for child in value.values():
                 visit(child)
         elif isinstance(value, list):
@@ -306,15 +314,20 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
         for guide_id, guide in guides.items():
             if guide.get("hidden") is True:
                 continue
+            sections = []
+            if guide.get("_sections"):
+                for section in guide["_sections"]:
+                    sections.append({**section, "entries": guide_entries(guide, regulations, base_url, section["references"])})
             entries = guide_entries(guide, regulations, base_url)
             sibling_guides = [item for item in guide_summaries if item["id"] in {"batter-creation", "pitcher-creation"}]
             write_page(
                 guide_template, staging / "guides" / f"{guide_id}.html",
                 title=guide.get("title", guide_id), description=guide.get("description", ""),
                 guide_id=guide_id, entries=entries, base_url=base_url, navigation=navigation,
-                sibling_guides=sibling_guides, quick_reference=prepare_quick_reference(quick_references[guide_id], base_url) if guide_id in quick_references else None,
+                sibling_guides=sibling_guides, quick_reference=prepare_quick_reference(quick_references[guide_id], regulations, base_url) if guide_id in quick_references else None,
+                sections=sections,
                 current_path="", current_category="", layout="document-layout", page_kind="guide",
-                toc=([{"id": "quick-reference-title", "name": "選手作成早見表", "level": 2}] if guide_id in quick_references else []) + [{"id": "guide-details", "name": "詳細規程", "level": 2}],
+                toc=([{"id": "quick-reference-title", "name": "選手作成早見表", "level": 2}] if guide_id in quick_references else []) + [{"id": "guide-details", "name": "詳細規程", "level": 2}] + [{"id": f"guide-section-{section['id']}", "name": section["title"], "level": 3} for section in sections],
             )
 
         all_groups = []
@@ -398,7 +411,7 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
         index_path.write_text(index_data, encoding="utf-8")
         write_page(search_template, staging / "search.html", title="規程検索", description="JPBL Regulations の全文検索",
                    base_url=base_url, navigation=navigation, current_path="", current_category="", layout="search-layout", page_kind="search",
-                   categories=categories, search_index_version=index_version)
+                   categories=categories, search_index_version=index_version, show_view_switch=False, sidebar_toc=None)
 
         # 最小構成でも入口を用意する。
         homepage = regulations.get("index")
@@ -411,12 +424,12 @@ def build(root: Path, output: Path, base_url: str = "") -> None:
                 write_page(index_template, destination, title=homepage.meta.get("title", "JPBL Regulations"),
                            description=homepage.meta.get("description", ""), content=index_content,
                            base_url=base_url, navigation=navigation, guides=guide_summaries,
-                           layout="home", page_kind="home")
+                           layout="home", page_kind="home", current_path="", current_category="", show_view_switch=False, sidebar_toc=None)
         else:
             raise ValidationError("content/index.md が存在しません")
         write_page(guides_index_template, staging / "guides" / "index.html", title="実務ガイド",
                    description="", guides=guide_summaries, base_url=base_url, navigation=navigation,
-                   layout="home", page_kind="guides")
+                   layout="home", page_kind="guides", current_path="", current_category="", show_view_switch=False, sidebar_toc=None)
         if output.exists():
             shutil.rmtree(output)
         # pathlib.replace は Windows のディレクトリで失敗する場合があるため、

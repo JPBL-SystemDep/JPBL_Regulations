@@ -38,6 +38,17 @@ python scripts/validator.py
 
 CI は確認・生成だけを行い、ハッシュを更新しません。エラーには早見表ID、参照、期待値、実際値が出るため、該当する要約と原本を確認してから上記手順で復旧してください。
 
+## 実務ガイドの構成
+
+`guides/*.yml` の `include` は収録対象、`sections` は公開ページでの分類・表示順です。Pages CMSでは「詳細規程の構成」でセクションと掲載順を編集できます。各参照は収録対象に一度だけ配置してください。
+
+```powershell
+python scripts/validator.py --guide-audit batter-creation
+python scripts/validator.py
+```
+
+監査コマンドは読み取り専用です。セクションIDは目次リンクに使うため、公開後は変更せず、表示名や並び順の編集を優先してください。
+
 ## UI構成
 
 - `templates/base.html` と `templates/components/`: 共通ヘッダー、モバイルナビ、カテゴリナビ、目次

@@ -80,3 +80,33 @@ content:
         label: 参照する規程の一覧
         type: string
         list: true
+      - name: sections
+        label: 詳細規程の構成
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: セクションID（リンク用・変更注意）
+            type: string
+            required: true
+          - name: title
+            label: 大見出し
+            type: string
+            required: true
+          - name: include
+            label: 掲載する規程（上から表示順）
+            type: string
+            list: true
+      - name: exclude
+        label: 継承した規程の除外（理由必須）
+        type: object
+        list: true
+        fields:
+          - name: reference
+            label: 除外する参照
+            type: string
+            required: true
+          - name: reason
+            label: 除外理由
+            type: text
+            required: true

@@ -10,3 +10,39 @@ include:
   - players/pitcher-special#start
   - players/pitcher-special#gyroball
   - roster/special-limits#pitcher
+sections:
+  - id: basic-abilities
+    title: 基礎能力・査定
+    include:
+      - players/basic-abilities
+      - players/pitching
+      - roster/ability-limits#pitcher
+  - id: special-abilities
+    title: 特殊能力
+    include:
+      - players/special-abilities
+      - players/pitcher-special#pinch-a
+      - players/pitcher-special#intimidation
+      - players/pitcher-special#start
+      - players/pitcher-special#gyroball
+      - roster/special-limits#pitcher
+      - players/other-special
+      - roster/special-limits#gold
+  - id: star-rating
+    title: ☆評価・戦力編成
+    include:
+      - players/star-rating
+      - roster/star-limits
+      - roster/star-player
+  - id: profile
+    title: プロフィール・創作
+    include:
+      - players/profile
+      - general/creative-expression
+  - id: entry-registration
+    title: 入団・登録・調整
+    include:
+      - roster/registration#roster-size
+      - roster/entry#outside-draft
+      - roster/foreign-players
+      - pennant/deadlines#adjustment

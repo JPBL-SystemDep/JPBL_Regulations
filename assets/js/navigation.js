@@ -8,6 +8,13 @@
   const live=document.createElement('div');live.className='sr-only';live.setAttribute('aria-live','polite');document.body.append(live);document.querySelectorAll('[data-copy-link]').forEach(button=>button.addEventListener('click',async()=>{const url=new URL(button.dataset.copyLink,document.baseURI).href;try{await navigator.clipboard.writeText(url);live.textContent='見出しへのリンクをコピーしました';button.classList.add('is-copied');setTimeout(()=>button.classList.remove('is-copied'),1200)}catch{live.textContent=`コピーできませんでした。${url}`;window.prompt('URLをコピーしてください',url)}}));
 })();
 (() => {
+  let open;
+  const close=restore=>{if(!open)return;const {button,panel}=open;panel.hidden=true;button.setAttribute('aria-expanded','false');if(restore)button.focus();open=null};
+  document.querySelectorAll('[data-source-menu]').forEach(button=>{const panel=button.nextElementSibling;button.addEventListener('click',()=>{if(open?.button===button){close(false);return}close(false);panel.hidden=false;button.setAttribute('aria-expanded','true');open={button,panel}})});
+  document.addEventListener('click',event=>{if(open&&!event.target.closest('.source-menu'))close(false)});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&open){event.preventDefault();close(true)}});
+})();
+(() => {
   const canMasonry=grid=>grid.classList.contains('is-two')&&matchMedia('(min-width:1200px)').matches;
   const reset=grid=>{grid.classList.remove('masonry-active');grid.style.height='';grid.querySelectorAll('.regulation-entry').forEach(entry=>{entry.style.cssText='';entry.classList.remove('masonry-divider')})};
   const layout=grid=>{if(!canMasonry(grid)||!grid.clientWidth){reset(grid);return}const gap=parseFloat(getComputedStyle(grid).getPropertyValue('--masonry-before-gap'))||12,columnGap=parseFloat(getComputedStyle(grid).getPropertyValue('--masonry-column-gap'))||32,width=(grid.clientWidth-columnGap)/2;if(width<320){reset(grid);return}const entries=[...grid.querySelectorAll(':scope > .regulation-entry')];grid.classList.add('masonry-active');entries.forEach(entry=>{entry.style.width=entry.classList.contains('requires-wide')?'100%':`${width}px`;entry.style.position='absolute'});let heights=[0,0];for(const entry of entries){const wide=entry.classList.contains('requires-wide'),col=heights[0]<=heights[1]?0:1,hasPrevious=wide?Math.max(...heights)>0:heights[col]>0,y=wide?Math.max(...heights):heights[col],x=wide?0:col*(width+columnGap);entry.classList.toggle('masonry-divider',hasPrevious);entry.style.transform=`translate(${x}px,${y}px)`;const next=y+entry.offsetHeight+gap;heights=wide?[next,next]:heights.map((value,index)=>index===col?next:value)}grid.style.height=`${Math.max(0,...heights)-gap}px`};

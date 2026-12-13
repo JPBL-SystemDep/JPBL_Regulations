@@ -18,6 +18,26 @@ python scripts/build.py --base-url "" --output site-root-test
 
 `content/` は規程原本、`guides/` は規程の参照・継承定義です。記法は [REG-001 管理者ガイド](REG-001-administrator-guide.md) を参照してください。
 
+## 選手作成早見表の出典同期
+
+早見表の手動要約は `data/quick-reference/*.yml` の `source_hashes`（`hash_version: 2`）で原本節と同期します。`source` は主出典、`sources` は追加の依存出典です。`star_slots` と `extracted_tables` は毎回原本から抽出するため、ハッシュではなく出典・アンカー・表構造を検証します。
+
+通常の確認は読み取り専用です。
+
+```powershell
+python scripts/quick_reference.py --check
+```
+
+手動要約を原本に照らして確認した後だけ、対象を一件ずつ指定して更新します。最初は差分を表示するだけで、`--yes` を付けた場合に限り所有する YAML の該当ハッシュだけを書き換えます。
+
+```powershell
+python scripts/quick_reference.py --refresh-hashes --guide batter-creation --reference 'roster/special-limits#batter'
+python scripts/quick_reference.py --refresh-hashes --guide batter-creation --reference 'roster/special-limits#batter' --yes
+python scripts/validator.py
+```
+
+CI は確認・生成だけを行い、ハッシュを更新しません。エラーには早見表ID、参照、期待値、実際値が出るため、該当する要約と原本を確認してから上記手順で復旧してください。
+
 ## UI構成
 
 - `templates/base.html` と `templates/components/`: 共通ヘッダー、モバイルナビ、カテゴリナビ、目次

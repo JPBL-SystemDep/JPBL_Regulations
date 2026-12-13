@@ -1,14 +1,15 @@
 id: pitcher-creation
 extends: player-creation-common
+hash_version: 2
 source_hashes:
-  players/pitching#breaking-balls: 712b6ab34b9bf66e3ab7f34f02071d26a46ed9e3dfe2f9763209289f538f0e4a
-  players/pitching#batting: 4401c917948b459fbd5c486b45620a0c3e8eed9cee6becef9bc52c76276db7b5
-  roster/ability-limits#pitcher: 31f7949822c7abb39d0d541e6593b6bfa5a6b60168d56f67f18b5a56d7645df7
-  roster/special-limits#pitcher: a5c96af5b9a973fb22b17cc5fc61d063821f1f0c2f39aa276bac2f5a6463e2db
-  players/pitcher-special#pinch-a: eff689e39ee007d32f81dbd084582d128635673f5906a35ce054407e5fd19943
-  players/pitcher-special#intimidation: 2829fd5e388232172db253766d93e9aa11a0d844aff95010dde445c4aad118d9
-  players/pitcher-special#start: cf86dda87a22e279762a3daf64e660cad9a5a57283f578d456c7019b3085ec33
-  players/pitcher-special#gyroball: 10254f37c2d4dc933c04397461adc3099881b59097816659d465254069152039
+  players/pitching#breaking-balls: f802fe90930fd0377630b6a60064c672bfaabf8d0dce59161bf5826598879041
+  players/pitching#batting: a0871f311a69484dd86a8ffc8281031e33586cc6a67926eeadc0e0dcb19397a2
+  roster/ability-limits#pitcher: e0930530000896c37a8ba1e524ac084c091394eeb83d8cd4151570e596859558
+  roster/special-limits#pitcher: 8aaa6e454f788306effb07471738f653aeda959b79d205f6be1184c617286368
+  players/pitcher-special#pinch-a: 6d76b59501e54cc9ab19ab193f0d077d5ce6fe520ed14bf8c20e7fb9407b22bb
+  players/pitcher-special#intimidation: 3aefe3b78ef742c7a9459955b97e1fef962cca45c5540666247d341d1ed7d90b
+  players/pitcher-special#start: 0f347e457fddf91317856314a47fed8583b8f86d9f3b9ab120e3983fa5ff45e8
+  players/pitcher-special#gyroball: 58d68858680f4ca06c37f8fdb739b3a0a25d3b596d15e73436ef03edf0e4ae56
 card_groups:
   - title: 基礎能力制限・保有人数制限
     cards:
@@ -43,10 +44,14 @@ tables:
         condition: "先発適性保有者及びスタミナC以上は原則禁止。それ以外は相談の上解禁。指標・多数のGM／PL許可による例外あり。"
         limit: "B以上の枠に含む"
         source: players/pitcher-special#pinch-a
+        sources:
+          - roster/special-limits#pitcher
       - name: 投手威圧感
         condition: "5年目28歳以上、相談の上完全許可制"
         limit: 1人
         source: players/pitcher-special#intimidation
+        sources:
+          - roster/special-limits#pitcher
       - name: 立ち上がり〇
         condition: "PL2名に加えGMの許可必須"
         limit: —

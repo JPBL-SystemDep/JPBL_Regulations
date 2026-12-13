@@ -10,7 +10,7 @@ import unittest
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "scripts"))
 from build import build
-from quick_reference import load_quick_references
+from quick_reference import load_quick_references, normalise_hash_text, reference_hash
 from resolver import ValidationError, load_regulations, load_yaml
 from validator import validate
 
@@ -70,10 +70,32 @@ class Reg004GuideTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, temp)
         shutil.copytree(PROJECT / "data" / "quick-reference", temp / "data" / "quick-reference")
         common = temp / "data" / "quick-reference" / "player-common.yml"
-        common.write_text(common.read_text(encoding="utf-8").replace("0c44ba3e6bd92bbcea8a1869ba45522a105550f60d124c4fe5895d284babf302", "f" * 64), encoding="utf-8")
         regulations = load_regulations(PROJECT / "content", load_yaml(PROJECT / "data" / "categories.yml"))
+        actual = reference_hash(regulations, "roster/star-limits#limits", common)
+        common.write_text(common.read_text(encoding="utf-8").replace(actual, "f" * 64), encoding="utf-8")
         with self.assertRaisesRegex(ValidationError, "更新されています"):
             load_quick_references(temp, regulations)
+
+    def test_hash_normalisation_keeps_table_meaning_but_ignores_table_decoration(self):
+        original = "| A | B |\n| :----- | ---: |\n| 4 | [link](a) |\n"
+        decorated = "|A|B|\n|:---|---:|\n| 4 | [link](a) |\n"
+        self.assertEqual(normalise_hash_text(original), normalise_hash_text(decorated))
+        self.assertNotEqual(normalise_hash_text(original), normalise_hash_text(original.replace("4", "5")))
+        self.assertNotEqual(normalise_hash_text(original), normalise_hash_text(original.replace("(a)", "(b)")))
+
+    def test_multiple_hash_mismatches_are_reported_together(self):
+        temp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, temp)
+        shutil.copytree(PROJECT / "data" / "quick-reference", temp / "data" / "quick-reference")
+        common = temp / "data" / "quick-reference" / "player-common.yml"
+        text = common.read_text(encoding="utf-8")
+        regulations = load_regulations(PROJECT / "content", load_yaml(PROJECT / "data" / "categories.yml"))
+        for reference in ("roster/star-limits#limits", "roster/star-player#limits"):
+            text = text.replace(reference_hash(regulations, reference, common), "f" * 64)
+        common.write_text(text, encoding="utf-8")
+        with self.assertRaisesRegex(ValidationError, "roster/star-limits#limits") as raised:
+            load_quick_references(temp, regulations)
+        self.assertIn("roster/star-player#limits", str(raised.exception))
 
 
 if __name__ == "__main__":

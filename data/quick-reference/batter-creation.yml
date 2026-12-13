@@ -1,14 +1,15 @@
 id: batter-creation
 extends: player-creation-common
+hash_version: 2
 source_hashes:
-  roster/ability-limits#batter: aa601d4b552caeefcc3d2ee8b8973a4a5d0b0ab8feee68b2fc0625120daa577d
-  roster/special-limits#batter: a3108746966d873f26c817ff919c14a0b46c3203732e6c2ff9559eb17066f705
-  players/batter-special#average-hitter: 5530712246ad05deba36390f8fdba30de330bf5b0a03d843c06bce424b411f8c
-  players/batter-special#adversity: 8b9a1ba0360f9f370251afda732e1e6e278582800ffd1b73071f326fc456cd54
-  players/batter-special#catcher: af447099311951009024235cb7b62395840a682d39132f4812a2a459a8fc7740
-  players/batter-special#framing: 341f7d7debc9f549225d0f70e07fe90cc8d5404d51587db236020171d8eb07db
-  players/batter-special#intimidation: e5dcb0b1d29cbd364d6af2a1eaed765404ed4b769b0ebdbafa74294f8220d448
-  players/pitcher-special#batter-pitcher-special: 4093592bbb3bea430261a449349d75d470a531ac1329bb5e95f5f741a81ace6b
+  roster/ability-limits#batter: ee08621a42055d066160c413d0a84fa388609de031316895a6747f548a176a72
+  roster/special-limits#batter: a2dea9a69aefa85d98a3e5287b66b7ef3d44c3095c899e73261c9ec03271d0b4
+  players/batter-special#average-hitter: 43f61cfe0994cbe9d92f7c1e0e6a2a5e17bf2717afd6c4e24e61a263c3211487
+  players/batter-special#adversity: acba24e921bb2412a233ed120198ad7ef990028c7d0d7dd0f4719585071ca911
+  players/batter-special#catcher: b17cf63916c10444da56790e03bf969924e4b343dfcfb1bc574737c08ed74b60
+  players/batter-special#framing: a9435c47c0ed42087c3a3d88ac520d9573b012214831e6d75a0b93ee7f6ca5cb
+  players/batter-special#intimidation: d871c3bde11fe10541ed9d2ec36c418846eeba162480f9056376c5679a7d400f
+  players/pitcher-special#batter-pitcher-special: fe479e1efd23d2802dcb9cfe8498bdb2fb0deb6af8a765047680f9b170d6f657
 card_groups:
   - title: 基礎能力制限・保有人数制限
     cards:
@@ -31,17 +32,23 @@ tables:
         condition: AHとの共存条件に注意
         limit: "4人（広角打法／プルヒッターとの共存は3人）"
         source: roster/special-limits#batter
+        sources:
+          - players/batter-special#average-hitter
       - name: アベレージヒッター
         condition: "ミートAは一部例外を除き禁止。首位打者、.360以上または180安打以上等。PHとの共存は三冠王経験者または.360以上かつ35本以上。"
         limit: 2人
         source: players/batter-special#average-hitter
+        sources:
+          - roster/special-limits#batter
       - name: 逆境〇
         condition: 二軍選手にむやみに付与しない
         limit: 4人
         source: players/batter-special#adversity
+        sources:
+          - roster/special-limits#batter
       - name: 代打〇
         condition: —
-        limit: "4人（原文早見表のみ）"
+        limit: 4人
         source: roster/special-limits#batter
       - name: キャッチャー
         condition: "Cまで全面許可、B以上は優勝経験必須"
@@ -55,6 +62,8 @@ tables:
         condition: "5年以内に本塁打王経験かつ2年連続40本以上、または三冠王経験者。その他は完全相談。"
         limit: —
         source: players/batter-special#intimidation
+        sources:
+          - roster/special-limits#batter
       - name: 野手への投手特殊能力付与
         condition: "原則認めるが、対ピンチBは例外なく禁止"
         limit: —

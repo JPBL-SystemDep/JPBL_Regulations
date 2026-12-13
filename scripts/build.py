@@ -213,6 +213,15 @@ def prepare_quick_reference(reference: dict, base_url: str) -> dict:
             if isinstance(value.get("source"), str):
                 source = normalise_reference(value["source"], Path("quick-reference"))
                 value["url"] = source_url(source.path, source.anchor, base_url)
+                references = [value["source"]] + [item for item in value.get("sources", []) if isinstance(item, str)]
+                seen = set()
+                value["source_links"] = []
+                for reference in references:
+                    if reference in seen:
+                        continue
+                    seen.add(reference)
+                    item = normalise_reference(reference, Path("quick-reference"))
+                    value["source_links"].append({"label": reference, "url": source_url(item.path, item.anchor, base_url)})
             for child in value.values():
                 visit(child)
         elif isinstance(value, list):

@@ -89,14 +89,14 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertRegex(page, r"assets/js/navigation\.js\?v=[0-9a-f]{12}")
         self.assertIn('class="sidebar-container"', page)
         self.assertIn('data-view-switch', page)
-        self.assertIn('<svg viewBox="0 0 16 16"', page)
+        self.assertIn('data-lucide="chevron-right"', page)
 
-    def test_document_layout_copy_svg_and_default_table_width(self):
+    def test_document_layout_copy_icon_and_default_table_width(self):
         page = (self.site / "content" / "players" / "basic-abilities.html").read_text(encoding="utf-8")
         aggregate = (self.site / "all.html").read_text(encoding="utf-8")
         self.assertIn('site-main document-layout', page)
         self.assertIn('class="copy-link"', page)
-        self.assertIn('<svg viewBox="0 0 16 16"', page)
+        self.assertIn('data-lucide="link"', page)
         self.assertNotIn('requires-wide', aggregate)
 
     def test_shared_width_and_left_toc_layout(self):

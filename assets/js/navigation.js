@@ -1,4 +1,5 @@
 (() => {
+  if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'aria-hidden':'true','stroke-width':1.8}});
   const toggle=document.querySelector('.nav-toggle'),overlay=document.querySelector('#mobile-nav-overlay'),drawer=overlay?.querySelector('.mobile-nav-drawer'),close=overlay?.querySelector('.mobile-nav-close');let previous;
   const shut=()=>{overlay.hidden=true;document.body.classList.remove('nav-open');toggle?.setAttribute('aria-expanded','false');previous?.focus()};
   const open=()=>{previous=document.activeElement;overlay.hidden=false;document.body.classList.add('nav-open');toggle.setAttribute('aria-expanded','true');close.focus()};

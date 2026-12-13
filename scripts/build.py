@@ -99,7 +99,7 @@ def add_copy_links(rendered: str, path: str, base_url: str) -> str:
     pattern = re.compile(r'(<h([2-6]) id="([^"]+)">)(.*?)(</h\2>)', re.DOTALL)
     def add(match: re.Match) -> str:
         url = html.escape(source_url(path, match.group(3), base_url), quote=True)
-        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}" aria-label="この見出しへのリンクをコピー" title="この見出しへのリンクをコピー"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M5 11H4a3 3 0 0 1 0-6h2M11 5h1a3 3 0 0 1 0 6h-2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/></svg><span class="sr-only">この見出しへのリンクをコピー</span></button>{match.group(5)}'
+        return f'{match.group(1)}{match.group(4)}<button class="copy-link" type="button" data-copy-link="{url}" aria-label="この見出しへのリンクをコピー" title="この見出しへのリンクをコピー"><i data-lucide="link" aria-hidden="true"></i><span class="sr-only">この見出しへのリンクをコピー</span></button>{match.group(5)}'
     return pattern.sub(add, rendered)
 
 

@@ -18,6 +18,7 @@
   {% block page %}{% endblock %}
 </main>
 {% include 'components/mobile-nav.html' %}
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 <script src="{{ base_url }}/assets/js/navigation.js?v={{ asset_versions['js/navigation.js'] }}" defer></script>
 {% if page_kind == 'search' %}<script src="{{ base_url }}/assets/js/search.js?v={{ asset_versions['js/search.js'] }}" defer></script>{% endif %}
 </body>

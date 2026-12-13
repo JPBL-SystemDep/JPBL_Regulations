@@ -60,6 +60,8 @@ class Reg004GuideTests(unittest.TestCase):
             self.assertIn("<details", page)
             self.assertIn("guide-", page)
             self.assertNotIn('type="checkbox"', page)
+            self.assertIn('data-lucide="book-open"', page)
+            self.assertIn('lucide@0.468.0/dist/umd/lucide.min.js', page)
             self.assertFalse(any(ref.path.startswith("draft/") for ref in guides[guide]["_resolved"]))
             for link in parser.links:
                 if link.startswith("#guide-"):

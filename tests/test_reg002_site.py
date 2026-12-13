@@ -99,6 +99,18 @@ class Reg002GeneratedSiteTests(unittest.TestCase):
         self.assertIn('<svg viewBox="0 0 16 16"', page)
         self.assertNotIn('requires-wide', aggregate)
 
+    def test_shared_width_and_left_toc_layout(self):
+        styles = (PROJECT / "assets" / "css" / "design-system.css").read_text(encoding="utf-8")
+        components = (PROJECT / "assets" / "css" / "components.css").read_text(encoding="utf-8")
+        page = (self.site / "content" / "players" / "basic-abilities.html").read_text(encoding="utf-8")
+        guide = (self.site / "guides" / "batter-creation.html").read_text(encoding="utf-8")
+        self.assertIn("--site-max-width:1600px", styles)
+        self.assertIn("max-width:var(--site-max-width)", styles)
+        self.assertIn("grid-template-columns:var(--site-sidebar-width) minmax(0,1fr)", components)
+        self.assertIn('class="toc-panel panel"', page)
+        self.assertIn('class="toc-panel panel"', guide)
+        self.assertNotIn('page-toc', page)
+
     def test_masonry_hooks_preserve_single_dom_sequence(self):
         page = (self.site / "all.html").read_text(encoding="utf-8")
         script = (PROJECT / "assets" / "js" / "navigation.js").read_text(encoding="utf-8")
